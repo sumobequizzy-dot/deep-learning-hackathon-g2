@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LEARNIS — Liberia Education and Academic Records Network Information System</title>
+  <meta name="theme-color" content="#102B55">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23102B55'/%3E%3Cpath d='M18 14h10v27h19v9H18z' fill='white'/%3E%3Cpath d='M40 14h10v10H40z' fill='%23C62835'/%3E%3C/svg%3E">
+  <meta name="lsars-public-base" content="">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root { --navy:#102B55; --navy-2:#315E91; --gold:#C62835; --ruby:#C62835; --bg:#F3F5F8; --line:#E2E8F0; --text:#172B45; --muted:#64748B; --green:#16866a; --red:#C62835; }
+    * { box-sizing:border-box; min-width:0; }
+    html,body,#app { width:100%; max-width:100%; }
+    body { margin:0; overflow-x:hidden; font-family:"Segoe UI",system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); }
+    button,input,select,textarea { font:inherit; }
+    button { cursor:pointer; }
+    .hidden { display:none !important; }
+    .demo-bar { background:#fff1f2; color:var(--navy); border-bottom:1px solid #f5c5ca; text-align:center; font-size:12px; font-weight:700; padding:7px 12px; }
+    .app-shell { min-height:100vh; display:grid; grid-template-columns:232px 1fr; }
+    .sidebar { background:var(--navy); color:white; padding:20px 14px; display:flex; flex-direction:column; position:sticky; top:0; height:100vh; }
+    .brand { display:flex; align-items:center; gap:10px; padding:4px 8px 22px; border-bottom:1px solid rgba(255,255,255,.12); }
+    .brand-mark { width:38px; height:38px; border:2px solid var(--ruby); border-radius:7px; display:grid; place-items:center; font-weight:800; }
+    .brand-name { font-weight:800; letter-spacing:.4px; }
+    .brand-sub { font-size:9px; color:#d5e0ee; margin-top:3px; line-height:1.35; }
+    .nav { display:flex; flex-direction:column; gap:3px; margin-top:18px; }
+    .nav button { width:100%; border:0; background:transparent; color:#dce7f5; text-align:left; padding:9px 10px; border-radius:6px; font-size:12px; display:flex; align-items:center; gap:9px; overflow:hidden; }
+    .nav button span { min-width:0; overflow-wrap:anywhere; }
+    .nav button svg { width:17px; height:17px; flex:0 0 17px; stroke-width:1.8; }
+    .nav button:hover { background:var(--navy-2); color:white; }
+    .nav button.active { background:#fff; color:var(--navy); font-weight:700; }
+    .nav button.active svg { color:var(--navy); }
+    .sidebar-user { margin-top:auto; padding:12px 8px 4px; border-top:1px solid rgba(255,255,255,.12); font-size:12px; }
+    .main { min-width:0; }
+    .main,.content,.card,.panel,.grid-2,.grid-3,.stats,.filters { max-width:100%; }
+    .topbar { height:64px; background:white; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; padding:0 24px; }
+    .topbar h1 { margin:0; font-size:18px; color:var(--navy); }
+    .top-actions { display:flex; align-items:center; gap:10px; }
+    .btn { border:1px solid var(--line); background:white; color:var(--text); border-radius:6px; padding:9px 12px; font-size:13px; font-weight:700; }
+    .btn:hover { border-color:var(--navy-2); }
+    .btn.primary { background:var(--navy); color:white; border-color:var(--navy); }
+    .btn.gold { background:var(--ruby); color:white; border-color:var(--ruby); }
+    .btn.secondary { background:var(--navy-2); color:white; border-color:var(--navy-2); }
+    .btn.danger { background:white; color:var(--red); border-color:#f0b8b4; }
+    .btn.success { background:var(--green); color:white; border-color:var(--green); }
+    .btn.small { padding:6px 8px; font-size:11px; }
+    .content { padding:20px 24px 32px; max-width:1500px; margin:auto; }
+    .filters { display:grid; grid-template-columns:repeat(5,minmax(110px,1fr)); gap:8px; margin-bottom:16px; }
+    .filters select,.field input,.field select,.field textarea { width:100%; border:1px solid var(--line); background:white; border-radius:7px; padding:9px 10px; color:var(--text); }
+    .stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; margin-bottom:16px; }
+    .stats > .stat { min-width:0; min-height:112px; height:112px; overflow:hidden; }
+    .stats .stat-value { min-width:0; overflow-wrap:anywhere; }
+    .stats .stat-desc { min-width:0; overflow-wrap:anywhere; line-height:1.25; }
+    .stat-cards-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
+    .stat-cards-grid > * { min-width:0; }
+    .card { background:white; border:1px solid var(--line); border-radius:10px; }
+    .stat { padding:14px; min-height:112px; }
+    .stat-head { display:flex; justify-content:space-between; color:var(--muted); font-size:12px; font-weight:700; }
+    .stat-icon { width:30px; height:30px; border-radius:7px; background:#edf3f9; color:var(--navy); display:grid; place-items:center; font-weight:800; }
+    .stat-value { font-size:26px; font-weight:800; color:var(--navy); margin-top:8px; }
+    .stat-desc { color:var(--muted); font-size:11px; margin-top:3px; }
+    .grid-2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    .grid-3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+    .panel { padding:16px; min-height:220px; }
+    .panel-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+    .panel-title { font-size:14px; font-weight:800; color:var(--navy); }
+    .chart-wrap { position:relative; height:250px; }
+    .chart-wrap.small { height:220px; }
+    table { width:100%; border-collapse:collapse; font-size:12px; }
+    th { text-align:left; color:var(--muted); background:#f8fafc; border-bottom:1px solid var(--line); padding:9px; font-size:11px; }
+    td { border-bottom:1px solid #edf1f5; padding:10px 9px; vertical-align:top; }
+    .badge { display:inline-block; border-radius:999px; padding:4px 8px; font-size:10px; font-weight:800; }
+    .badge.green { background:#dcf3eb; color:#08745c; }.badge.amber { background:#fff1f2; color:#9f1f2a; }.badge.red { background:#fde7e5; color:#9e2b21; }.badge.gray { background:#edf0f4; color:#586174; }
+    .section { margin-bottom:16px; }
+    .section-title { font-size:16px; font-weight:800; color:var(--navy); margin:0 0 12px; }
+    .toolbar { display:flex; gap:8px; align-items:center; justify-content:space-between; margin-bottom:12px; flex-wrap:wrap; }
+    .search { border:1px solid var(--line); border-radius:7px; padding:9px 10px; min-width:230px; }
+    .form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    .field { display:flex; flex-direction:column; gap:5px; font-size:12px; font-weight:700; }
+    .field.full { grid-column:1/-1; }
+    .field textarea { min-height:80px; resize:vertical; }
+    .score-row { display:grid; grid-template-columns:1fr 110px 36px; gap:8px; margin-bottom:8px; }
+    .profile-header { display:flex; align-items:center; gap:14px; }
+    .avatar { width:58px; height:58px; border-radius:50%; background:#e8eff7; color:var(--navy); display:grid; place-items:center; font-size:20px; font-weight:800; }
+    .muted { color:var(--muted); font-size:12px; }
+    .ai-chat { max-height:360px; overflow:auto; background:#f8fafc; border:1px solid var(--line); border-radius:8px; padding:12px; }
+    .message { max-width:82%; margin:8px 0; padding:10px 12px; border-radius:8px; font-size:12px; line-height:1.5; white-space:pre-wrap; }
+    .message.user { margin-left:auto; background:var(--navy); color:white; }.message.ai { background:white; border:1px solid var(--line); }
+    .ai-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    .ai-insight { min-height:0; }
+    .ai-insight .panel-head { align-items:flex-start; gap:8px; }
+    .ai-insight h3 { margin:0; color:var(--navy); font-size:14px; }
+    .ai-insight p { line-height:1.45; }
+    .ai-evidence { margin-top:10px; }
+    .ai-evidence summary { color:var(--navy-2); cursor:pointer; font-size:12px; font-weight:700; padding:6px 0; }
+    .ai-evidence[open] summary { margin-bottom:8px; }
+    .ai-table-wrap { overflow-x:auto; }
+    .ai-table { min-width:0; font-size:11px; }
+    .ai-table th,.ai-table td { padding:7px 6px; }
+    .ai-chart { height:210px; position:relative; margin:8px 0; }
+    .ai-question-prompts { display:flex; gap:6px; flex-wrap:wrap; margin:10px 0; }
+    .ai-callout { border-left:3px solid var(--navy-2); background:#f5f8fc; padding:9px 10px; border-radius:4px; font-size:11px; line-height:1.5; }
+    .ai-callout.warning { border-color:var(--ruby); background:#fff7f7; }
+    .ai-config { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; align-items:end; }
+    .auth-page { min-height:100vh; background:var(--navy); display:grid; place-items:center; padding:20px; }
+    .auth-card { width:min(430px,100%); background:white; border-radius:12px; padding:26px; box-shadow:0 18px 50px rgba(0,0,0,.2); }
+    .tabs { display:flex; background:#edf1f6; border-radius:7px; padding:3px; margin:18px 0; }
+    .tabs button { flex:1; border:0; background:transparent; padding:8px; border-radius:5px; font-weight:700; }.tabs button.active { background:white; color:var(--navy); }
+    .toast { position:fixed; right:20px; bottom:20px; background:var(--navy); color:white; border-left:4px solid var(--ruby); border-radius:7px; padding:12px 15px; box-shadow:0 8px 30px rgba(16,43,85,.16); font-size:12px; z-index:20; }
+    input:focus,select:focus,textarea:focus { outline:2px solid rgba(49,94,145,.25); border-color:var(--navy-2) !important; }
+    button:focus-visible { outline:3px solid rgba(198,40,53,.35); outline-offset:2px; }
+    .verification-box { max-width:720px; margin:20px auto; }
+    .print-brand { display:none; }
+    #qr { display:grid; place-items:center; min-height:180px; }
+    .mobile-menu { display:none; }
+    @media print {
+      .sidebar,.topbar,.demo-bar,.toolbar button,.mobile-menu { display:none !important; }
+      .app-shell { display:block; min-height:0; }
+      .content { max-width:100%; padding:0; }
+      .print-brand { display:block; color:var(--navy); border-bottom:2px solid var(--ruby); padding:0 0 10px; margin-bottom:16px; }
+      .card { break-inside:avoid; box-shadow:none; }
+    }
+    @media(max-width:1024px) { .stats { grid-template-columns:repeat(2,minmax(0,1fr)); }.grid-3 { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media(max-width:780px) {
+      .app-shell { grid-template-columns:minmax(0,1fr); }.sidebar { position:fixed; z-index:30; left:-250px; width:232px; transition:.2s; }.sidebar.open { left:0; }
+      .mobile-menu { display:inline-grid; }.topbar { padding:0 12px; }.topbar h1 { font-size:15px; }.content { padding:14px 12px 28px; }
+      .filters { grid-template-columns:repeat(2,minmax(0,1fr)); }.grid-2,.grid-3,.form-grid,.ai-grid { grid-template-columns:1fr; }.field.full { grid-column:auto; }
+      .chart-wrap { height:220px; }.score-row { grid-template-columns:1fr 90px 34px; }.table-wrap { overflow-x:auto; }table { min-width:650px; }
+    }
+    @media(max-width:480px) {
+      .stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+      .stats > .stat { height:104px; min-height:104px; padding:10px; }
+      .stats .stat-head { font-size:10px; gap:6px; }
+      .stats .stat-icon { width:24px; height:24px; flex:0 0 24px; font-size:10px; }
+      .stats .stat-value { font-size:20px; margin-top:5px; }
+      .stats .stat-desc { font-size:9px; }
+      .ai-config { grid-template-columns:1fr 1fr; }
+      .ai-config .btn { grid-column:1/-1; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script>
+    const COUNTIES=["Bomi","Bong","Gbarpolu","Grand Bassa","Grand Cape Mount","Grand Gedeh","Grand Kru","Lofa","Margibi","Maryland","Montserrado","Nimba","River Cess","River Gee","Sinoe"];
+    const KEY="lsars_v2_demo";
+    const PUBLIC_BASE=document.querySelector('meta[name="lsars-public-base"]')?.content?.trim()||"";
+    const INITIAL_DB={
+      users:[
+        {id:1,email:"ministry.demo@lsars.lr",pass:"LsarsDemo2026!",name:"Hon. Comfort Tarpeh",role:"ministry_super_admin",schoolId:null,active:true,lastLogin:"2026-12-18"},
+        {id:19,email:"registration.demo@lsars.lr",pass:"RegistrationDemo2026!",name:"A. B. Roberts",role:"school_registration_officer",schoolId:null,active:true,lastLogin:"2026-12-17"},
+        {id:20,email:"records.demo@lsars.lr",pass:"RecordsDemo2026!",name:"S. G. Williams",role:"academic_records_officer",schoolId:null,active:true,lastLogin:"2026-12-16"},
+        {id:21,email:"analyst.demo@lsars.lr",pass:"AnalystDemo2026!",name:"L. M. Dennis",role:"education_data_analyst",schoolId:null,active:true,lastLogin:"2026-12-15"},
+        {id:22,email:"transfer.demo@lsars.lr",pass:"TransferDemo2026!",name:"J. T. Barclay",role:"transfer_review_officer",schoolId:null,active:true,lastLogin:"2026-12-14"},
+        {id:2,email:"admin.monrovia@lsars.lr",pass:"SchoolDemo2026!",name:"Principal Varney Sackor",role:"school_admin",schoolId:1},
+        {id:3,email:"teacher.demo@lsars.lr",pass:"TeacherDemo2026!",name:"Mr. Kortu Flomo",role:"teacher",schoolId:1}
+      ],
+      schools:[
+        {id:1,code:"SCH-MON-001",name:"Monrovia Central Demo High",county:"Montserrado",district:"Greater Monrovia",type:"Public",active:true},
+        {id:2,code:"SCH-BNG-002",name:"Gbarnga Highland Mission",county:"Bong",district:"Jorquelleh",type:"Mission",active:true},
+        {id:3,code:"SCH-NIM-003",name:"Sanniquellie Valley Academy",county:"Nimba",district:"Sanniquellie-Mahn",type:"Public",active:true},
+        {id:4,code:"SCH-MRG-004",name:"Harbel Community Secondary",county:"Margibi",district:"Harbel",type:"Public",active:true},
+        {id:5,code:"SCH-LOF-005",name:"Voinjama Central Academy",county:"Lofa",district:"Voinjama",type:"Private",active:true}
+      ],
+      subjects:[
+        {id:1,code:"SUB-MATH",name:"Mathematics",level:"Grades 7–12"},
+        {id:2,code:"SUB-ENG",name:"English Language",level:"Grades 7–12"},
+        {id:3,code:"SUB-BIO",name:"Biology",level:"Grades 10–12"},
+        {id:4,code:"SUB-CHEM",name:"Chemistry",level:"Grades 10–12"},
+        {id:5,code:"SUB-CIV",name:"Civics",level:"Grades 7–12"},
+        {id:6,code:"SUB-HIS",name:"History",level:"Grades 7–12"}
+      ],
+      students:[
+        {id:1,code:"LIB-2026-000001",name:"Miatta K. Kollie",dob:"2010-04-14",gender:"Female",county:"Bong",schoolId:1,year:2026,grade:"Grade 10"},
+        {id:2,code:"LIB-2026-000002",name:"Samuel T. Wreh",dob:"2009-09-22",gender:"Male",county:"Montserrado",schoolId:1,year:2026,grade:"Grade 11"},
+        {id:3,code:"LIB-2026-000003",name:"Kebeh D. Cooper",dob:"2011-01-30",gender:"Female",county:"Nimba",schoolId:3,year:2026,grade:"Grade 9"},
+        {id:4,code:"LIB-2026-000004",name:"Joseph B. Dennis",dob:"2010-07-18",gender:"Male",county:"Montserrado",schoolId:1,year:2025,grade:"Grade 10"},
+        {id:5,code:"LIB-2026-000005",name:"Lumeh G. Tarpeh",dob:"2012-02-11",gender:"Female",county:"Bong",schoolId:2,year:2026,grade:"Grade 8"},
+        {id:6,code:"LIB-2026-000006",name:"Prince L. Gbozee",dob:"2008-12-03",gender:"Male",county:"Margibi",schoolId:4,year:2025,grade:"Grade 12"},
+        {id:7,code:"LIB-2026-000007",name:"Esther M. Johnson",dob:"2010-10-27",gender:"Female",county:"Nimba",schoolId:3,year:2026,grade:"Grade 10"},
+        {id:8,code:"LIB-2026-000008",name:"Markus J. Mulbah",dob:"2011-06-08",gender:"Male",county:"Lofa",schoolId:5,year:2026,grade:"Grade 9"},
+        {id:9,code:"LIB-2026-000009",name:"Grace P. Weah",dob:"2009-05-19",gender:"Female",county:"Grand Bassa",schoolId:4,year:2026,grade:"Grade 11"},
+        {id:10,code:"LIB-2026-000010",name:"Darius A. Nimley",dob:"2012-08-14",gender:"Male",county:"Montserrado",schoolId:1,year:2026,grade:"Grade 8"},
+        {id:11,code:"LIB-2026-000011",name:"Patricia S. Kpade",dob:"2010-01-22",gender:"Female",county:"Margibi",schoolId:4,year:2025,grade:"Grade 10"},
+        {id:12,code:"LIB-2026-000012",name:"Emmanuel K. Flomo",dob:"2009-11-12",gender:"Male",county:"Lofa",schoolId:5,year:2026,grade:"Grade 11"},
+        {id:13,code:"LIB-2026-000013",name:"Cynthia Y. Toe",dob:"2011-09-05",gender:"Female",county:"Bong",schoolId:2,year:2026,grade:"Grade 9"},
+        {id:14,code:"LIB-2026-000014",name:"Alfred M. Gaye",dob:"2010-03-16",gender:"Male",county:"Nimba",schoolId:3,year:2025,grade:"Grade 10"},
+        {id:15,code:"LIB-2026-000015",name:"Rebecca T. Dormah",dob:"2012-04-21",gender:"Female",county:"Montserrado",schoolId:1,year:2026,grade:"Grade 8"},
+        {id:16,code:"LIB-2026-000016",name:"Abraham J. Morris",dob:"2009-08-09",gender:"Male",county:"Margibi",schoolId:4,year:2026,grade:"Grade 12"},
+        {id:17,code:"LIB-2026-000017",name:"Ruthie C. Zayzay",dob:"2011-02-28",gender:"Female",county:"Lofa",schoolId:5,year:2025,grade:"Grade 9"},
+        {id:18,code:"LIB-2026-000018",name:"Moses G. Kollie",dob:"2008-10-30",gender:"Male",county:"Bong",schoolId:2,year:2026,grade:"Grade 12"}
+      ],
+      records:[
+        {id:1,verificationId:"LSARS-2026-A1C4D7",studentId:1,schoolName:"Monrovia Central Demo High",year:"2025/2026",semester:"Semester 1",grade:"Grade 10",scores:[{subject:"Mathematics",score:91},{subject:"English Language",score:89},{subject:"Biology",score:87},{subject:"Civics",score:82}],score:87.3,status:"Verified",issueDate:"2026-06-15",revokeReason:""},
+        {id:2,verificationId:"LSARS-2026-B8E2F1",studentId:2,schoolName:"Monrovia Central Demo High",year:"2025/2026",semester:"Semester 1",grade:"Grade 11",scores:[{subject:"Chemistry",score:58},{subject:"Civics",score:66},{subject:"English Language",score:71}],score:65,status:"Pending Verification",issueDate:"2026-06-20",revokeReason:""},
+        {id:3,verificationId:"LSARS-2026-C3D9A5",studentId:3,schoolName:"Sanniquellie Valley Academy",year:"2025/2026",semester:"Semester 2",grade:"Grade 9",scores:[{subject:"Mathematics",score:78},{subject:"English Language",score:84},{subject:"History",score:80}],score:80.7,status:"Verified",issueDate:"2026-11-12",revokeReason:""},
+        {id:4,verificationId:"",studentId:4,schoolName:"Monrovia Central Demo High",year:"2024/2025",semester:"Semester 2",grade:"Grade 10",scores:[{subject:"Mathematics",score:69},{subject:"English Language",score:72},{subject:"Civics",score:74}],score:71.7,status:"Pending Verification",issueDate:"2025-11-20",revokeReason:""},
+        {id:5,verificationId:"LSARS-2026-D7F0C2",studentId:5,schoolName:"Gbarnga Highland Mission",year:"2025/2026",semester:"Semester 1",grade:"Grade 8",scores:[{subject:"Mathematics",score:73},{subject:"English Language",score:86},{subject:"History",score:88}],score:82.3,status:"Verified",issueDate:"2026-06-18",revokeReason:""},
+        {id:6,verificationId:"LSARS-2026-E6A1B9",studentId:6,schoolName:"Harbel Community Secondary",year:"2024/2025",semester:"Semester 2",grade:"Grade 12",scores:[{subject:"Chemistry",score:92},{subject:"Biology",score:89},{subject:"English Language",score:85}],score:88.7,status:"Verified",issueDate:"2025-11-25",revokeReason:""},
+        {id:7,verificationId:"",studentId:7,schoolName:"Sanniquellie Valley Academy",year:"2025/2026",semester:"Semester 2",grade:"Grade 10",scores:[{subject:"Mathematics",score:62},{subject:"Biology",score:68},{subject:"Civics",score:70}],score:66.7,status:"Rejected",issueDate:"2026-11-15",revokeReason:"Incomplete subject entries"},
+        {id:8,verificationId:"LSARS-2026-F2C8E4",studentId:8,schoolName:"Voinjama Central Academy",year:"2025/2026",semester:"Semester 1",grade:"Grade 9",scores:[{subject:"Mathematics",score:81},{subject:"English Language",score:79},{subject:"History",score:83}],score:81,status:"Verified",issueDate:"2026-06-22",revokeReason:""},
+        {id:9,verificationId:"LSARS-2026-G5D3A7",studentId:9,schoolName:"Harbel Community Secondary",year:"2025/2026",semester:"Semester 2",grade:"Grade 11",scores:[{subject:"Chemistry",score:76},{subject:"Biology",score:79},{subject:"English Language",score:88}],score:81,status:"Verified",issueDate:"2026-11-10",revokeReason:""},
+        {id:10,verificationId:"",studentId:10,schoolName:"Monrovia Central Demo High",year:"2025/2026",semester:"Semester 1",grade:"Grade 8",scores:[{subject:"Mathematics",score:64},{subject:"English Language",score:67},{subject:"Civics",score:73}],score:68,status:"Pending Verification",issueDate:"2026-06-30",revokeReason:""},
+        {id:11,verificationId:"LSARS-2026-H9B4C6",studentId:11,schoolName:"Harbel Community Secondary",year:"2024/2025",semester:"Semester 2",grade:"Grade 10",scores:[{subject:"Mathematics",score:90},{subject:"English Language",score:92},{subject:"Civics",score:84}],score:88.7,status:"Verified",issueDate:"2025-11-28",revokeReason:""},
+        {id:12,verificationId:"LSARS-2026-J1E7F3",studentId:12,schoolName:"Voinjama Central Academy",year:"2025/2026",semester:"Semester 1",grade:"Grade 11",scores:[{subject:"History",score:75},{subject:"Civics",score:78},{subject:"English Language",score:82}],score:78.3,status:"Verified",issueDate:"2026-06-26",revokeReason:""},
+        {id:13,verificationId:"",studentId:13,schoolName:"Gbarnga Highland Mission",year:"2025/2026",semester:"Semester 2",grade:"Grade 9",scores:[{subject:"Mathematics",score:70},{subject:"English Language",score:75},{subject:"Biology",score:72}],score:72.3,status:"Pending Verification",issueDate:"2026-11-18",revokeReason:""},
+        {id:14,verificationId:"LSARS-2026-K4A8D2",studentId:14,schoolName:"Sanniquellie Valley Academy",year:"2024/2025",semester:"Semester 2",grade:"Grade 10",scores:[{subject:"Mathematics",score:85},{subject:"Chemistry",score:80},{subject:"Biology",score:87}],score:84,status:"Verified",issueDate:"2025-11-29",revokeReason:""},
+        {id:15,verificationId:"LSARS-2026-L6C1B5",studentId:15,schoolName:"Monrovia Central Demo High",year:"2025/2026",semester:"Semester 2",grade:"Grade 8",scores:[{subject:"English Language",score:91},{subject:"Civics",score:89},{subject:"History",score:86}],score:88.7,status:"Verified",issueDate:"2026-11-13",revokeReason:""},
+        {id:16,verificationId:"LSARS-2026-M2F9E8",studentId:16,schoolName:"Harbel Community Secondary",year:"2025/2026",semester:"Semester 1",grade:"Grade 12",scores:[{subject:"Chemistry",score:83},{subject:"Biology",score:86},{subject:"English Language",score:90}],score:86.3,status:"Verified",issueDate:"2026-06-24",revokeReason:""},
+        {id:17,verificationId:"",studentId:17,schoolName:"Voinjama Central Academy",year:"2024/2025",semester:"Semester 2",grade:"Grade 9",scores:[{subject:"Mathematics",score:67},{subject:"History",score:69},{subject:"Civics",score:71}],score:69,status:"Rejected",issueDate:"2025-11-30",revokeReason:"Awaiting corrected academic report"},
+        {id:18,verificationId:"LSARS-2026-N7D5A3",studentId:18,schoolName:"Gbarnga Highland Mission",year:"2025/2026",semester:"Semester 2",grade:"Grade 12",scores:[{subject:"Chemistry",score:79},{subject:"Biology",score:82},{subject:"English Language",score:88}],score:83,status:"Verified",issueDate:"2026-11-14",revokeReason:""}
+      ],
+      transfers:[
+        {id:1,studentId:1,fromSchoolId:2,toSchoolId:1,reason:"Family relocation to Monrovia",status:"Approved",created:"2026-05-10",reviewed:"2026-05-12",note:"Approved after records review"},
+        {id:2,studentId:4,fromSchoolId:1,toSchoolId:4,reason:"Guardians transferred to Margibi",status:"Pending Review",created:"2026-11-08",reviewed:"",note:""},
+        {id:3,studentId:8,fromSchoolId:5,toSchoolId:3,reason:"Continued study closer to guardian",status:"Rejected",created:"2026-09-12",reviewed:"2026-09-15",note:"Receiving school class capacity unavailable"}
+      ],
+      aiChat:[{sender:"ai",text:"Dataset-based LEARNIS demo assistant ready. Ask for county enrollment, low subjects, strongest schools, or support recommendations."}],
+      verificationAudit:[],
+      schoolAudit:[],
+      promotionRequirements:{minimumAverage:70,minimumSubjects:3,minimumSubjectScore:50},
+      activities:[
+        {text:"Academic record verification completed",time:"Today, 10:24"},
+        {text:"Student registration LIB-2026-000018 completed",time:"Today, 09:12"},
+        {text:"Transfer request submitted for Joseph B. Dennis",time:"Yesterday"}
+      ]
+    };
+    let db=JSON.parse(localStorage.getItem(KEY)||"null")||structuredClone(INITIAL_DB);
+    if(!db.subjects)db.subjects=structuredClone(INITIAL_DB.subjects);
+    db.records=(db.records||[]).map(r=>({...r,semester:r.semester||"Semester 1",issueDate:r.issueDate||"2026-06-01",revokeReason:r.revokeReason||""}));
+    db.transfers=(db.transfers||[]).map(t=>({...t,created:t.created||"2026-06-01",reviewed:t.reviewed||"",note:t.note||""}));
+    db.activities=db.activities||INITIAL_DB.activities;
+    db.activities=db.activities.map(a=>({...a,text:String(a.text||"").replace(/^Academic record (?:LSARS|LEARNIS)-[A-Z0-9-]+ verified$/i,"Academic record verification completed")}));
+    db.aiChat=(db.aiChat||[]).map(m=>({...m,text:String(m.text||"").replace(/LSARS AI Assistant/gi,"LEARNIS demo assistant")}));
+    db.verificationAudit=db.verificationAudit||[];
+    db.schoolAudit=db.schoolAudit||[];
+    db.promotionRequirements={minimumAverage:70,minimumSubjects:3,minimumSubjectScore:50,...(db.promotionRequirements||{})};
+    db.personnelAudit=db.personnelAudit||[];
+    db.schools=(db.schools||[]).map((s,i)=>({...s,active:s.active!==false,contact:s.contact||"",administrativeInfo:s.administrativeInfo||"",registrationId:s.registrationId||`LR-SCH-${String(s.id).padStart(5,"0")}`,registrationDate:s.registrationDate||`2026-01-${String(i+1).padStart(2,"0")}`,invitation:s.invitation||{status:"Activated",email:"",expires:"",token:""}}));
+    db.users=(db.users||[]).map(u=>u.role==="ministry_admin"?({...u,role:"ministry_super_admin",active:u.active!==false}):({...u,active:u.active!==false,lastLogin:u.lastLogin||"Never"}));
+    let user=null,tab="dashboard",authMode="login",toast="",selectedStudent=null,recordRows=[{subject:"Mathematics",score:75},{subject:"English Language",score:75}],profileId=null,schoolProfileId=null,schoolProfileTab="overview";
+    let schoolSearch="",editingSchoolId=null;
+    let aiGenderDimension="county",aiLastRefresh=new Date().toLocaleTimeString();
+    let dashboardFilters={year:"All",semester:"All",county:"All",district:"All",school:"All"};
+    let chartInstances=[];
+    function save(){localStorage.setItem(KEY,JSON.stringify(db));}
+    function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));}
+    function nextId(a){return a.length?Math.max(...a.map(x=>x.id))+1:1;}
+    function schoolName(id){return db.schools.find(s=>s.id===Number(id))?.name||"Unassigned";}
+    function studentById(id){return db.students.find(s=>s.id===Number(id));}
+    function notify(m){toast=m;render();setTimeout(()=>{toast="";render();},3000);}
+    function badge(s){const k=["Verified","VERIFIED","Approved","APPROVED","ACTIVATED","ACTIVE"].includes(s)?["green"]:["Pending Verification","Pending Review","PENDING"].includes(s)?["amber"]:["Rejected","REJECTED","Revoked","REVOKED","INVALID","SUSPENDED"].includes(s)?["red"]:["gray"];return `<span class="badge ${k[0]}">${esc(s)}</span>`;}
+    function canManageSchool(schoolId){return user?.role==="ministry_admin"||(user?.role==="school_admin"&&(!schoolId||user.schoolId===schoolId));}
+    function canAccessStudent(s){return isMinistry()||!user?.schoolId||s.schoolId===user.schoolId||user.role==="teacher"&&s.schoolId===user.schoolId;}
+    function isMinistry(){return !!user&&["ministry_super_admin","school_registration_officer","academic_records_officer","education_data_analyst","transfer_review_officer","ministry_admin"].includes(user.role);}
+    function isSuper(){return !!user&&["ministry_super_admin","ministry_admin"].includes(user.role);}
+    function canRegisterSchool(){return !!user&&["ministry_super_admin","school_registration_officer","ministry_admin"].includes(user.role);}
+    function authorize(action,allowedRoles){
+      if(!user||!allowedRoles.includes(user.role)){notify(`Authorization denied: ${action} requires ${allowedRoles.join(" or ")}`);return false;}
+      return true;
+    }
+    function randomVerificationId(){
+      if(globalThis.crypto?.getRandomValues){
+        let id;
+        do{
+          const bytes=new Uint8Array(8);globalThis.crypto.getRandomValues(bytes);
+          const token=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("").toUpperCase();
+          id=`LEARNIS-${new Date().getFullYear()}-${token}`;
+        }while(db?.records?.some(record=>record.verificationId===id));
+        return id;
+      }
+      return `LEARNIS-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2,10).toUpperCase()}`;
+    }
+
+    function handleLogin(form){const e=form.email.value.trim().toLowerCase(),p=form.pass.value,f=db.users.find(u=>u.email.toLowerCase()===e&&u.pass===p&&u.active!==false);if(!f){notify("Account not found or account is inactive.");return;}f.lastLogin=new Date().toISOString().slice(0,10);save();user=f;tab="dashboard";render();}
+    function registerSchool(form){
+      if(!canRegisterSchool()){notify("Authorization denied: only the Ministry Super Administrator or School Registration Officer may register schools.");return;}
+      const code=form.code.value.trim().toUpperCase();
+      if(!code||db.schools.some(s=>s.code===code)){notify("A unique official school code is required.");return;}
+      const s={id:nextId(db.schools),code,name:form.name.value.trim(),county:form.county.value,district:form.district.value.trim(),type:form.type.value,contact:form.contact?.value.trim()||"",administrativeInfo:form.administrativeInfo?.value.trim()||"",registrationId:`LR-SCH-${String(nextId(db.schools)).padStart(5,"0")}`,registrationDate:new Date().toISOString().slice(0,10),active:true,invitation:{status:"Pending Setup",email:form.adminEmail?.value.trim().toLowerCase()||"",expires:new Date(Date.now()+48*60*60*1000).toISOString(),token:randomVerificationId().replace(/[^A-Z0-9]/g,"")}};
+      db.schools.push(s);
+      db.schoolAudit.unshift({action:"REGISTERED",schoolId:s.id,code:s.code,by:user.name,time:new Date().toISOString()});
+      save();notify(`Official school registration created: ${s.name}. Development invitation preview is pending setup.`);
+    }
+    function toggleSchool(id){
+      if(!canRegisterSchool()){notify("Authorization denied: school activation is Ministry-controlled.");return;}
+      const s=db.schools.find(x=>x.id===id);if(!s)return;
+      s.active=!s.active;
+      db.schoolAudit.unshift({action:s.active?"ACTIVATED":"SUSPENDED",schoolId:s.id,code:s.code,by:user.name,time:new Date().toISOString()});
+      save();notify(`${s.name} ${s.active?"activated":"suspended"}`);
+    }
+    function editSchool(id){
+      const s=db.schools.find(x=>x.id===id);if(!s)return;
+      if(canRegisterSchool())editingSchoolId=id;
+      else if(user.role==="school_admin"&&user.schoolId===id)editingSchoolId=id;
+      else{notify("Authorization denied: you cannot edit this school.");return;}
+      render();
+    }
+    function saveSchoolEdit(form){
+      const s=db.schools.find(x=>x.id===Number(form.schoolId.value));if(!s)return;
+      if(user.role==="school_admin"){
+        if(user.schoolId!==s.id){notify("Authorization denied: cross-school editing is prohibited.");return;}
+        s.contact=form.contact.value.trim();s.administrativeInfo=form.administrativeInfo.value.trim();
+      }else if(canRegisterSchool()){
+        s.code=form.code.value.trim().toUpperCase();s.name=form.name.value.trim();s.county=form.county.value;s.district=form.district.value.trim();s.type=form.type.value;s.contact=form.contact.value.trim();s.administrativeInfo=form.administrativeInfo.value.trim();
+      }else return;
+      db.schoolAudit.unshift({action:"UPDATED",schoolId:s.id,code:s.code,by:user.name,time:new Date().toISOString()});
+      editingSchoolId=null;save();notify("School information updated.");
+    }
+    function addSubject(form){const name=form.name.value.trim();if(!name||db.subjects.some(s=>s.name.toLowerCase()===name.toLowerCase())){notify("Enter a unique subject name.");return;}const code=form.code.value.trim().toUpperCase();db.subjects.push({id:nextId(db.subjects),code:code||`SUB-${name.replace(/[^a-z]/gi,"").slice(0,4).toUpperCase()||"SUB"}`,name,level:form.level.value.trim()||"All Grades"});save();notify(`Added ${name}`);}
+    function addStudent(form){if(!["school_admin","teacher"].includes(user?.role)||user.role==="teacher"){notify("Authorization denied: student registration is restricted to the relevant School Administrator.");return;}const schoolId=user.schoolId;const year=Number(form.year.value);let seq=1;while(db.students.some(s=>s.code===`LIB-${year}-${String(seq).padStart(6,"0")}`))seq++;const code=`LIB-${year}-${String(seq).padStart(6,"0")}`;db.students.push({id:nextId(db.students),code,name:form.name.value.trim(),dob:form.dob.value,gender:form.gender.value,county:form.county.value,schoolId,year,grade:form.grade.value});save();notify(`Registered student ${code}`);}
+
+    function calcDraft(){const nums=recordRows.map(r=>Number(r.score)).filter(n=>Number.isFinite(n)&&n>=0&&n<=100);return nums.length?nums.reduce((a,b)=>a+b,0)/nums.length:0;}
+    function addDraftRow(){recordRows.push({subject:db.subjects[0]?.name||"General Subject",score:75});render();}
+    function removeDraftRow(i){if(recordRows.length<=1){notify("At least one subject score is required.");return;}recordRows.splice(i,1);render();}
+    function updateDraft(i,f,v){recordRows[i][f]=f==="score"?Number(v):v;}
+    function addRecord(form){if(user.role!=="school_admin"){notify("Authorization denied: academic records are created and submitted by the relevant School Administrator.");return;}const st=studentById(form.studentId.value);if(!st||st.schoolId!==user.schoolId){notify("You cannot add a record for a student outside your school.");return;}const scores=recordRows.map(r=>({subject:r.subject,score:Number(r.score)})).filter(r=>r.subject&&Number.isFinite(r.score)&&r.score>=0&&r.score<=100);if(!scores.length){notify("Add at least one valid subject score.");return;}const avg=scores.reduce((a,b)=>a+b.score,0)/scores.length;db.records.unshift({id:nextId(db.records),verificationId:"",studentId:st.id,schoolName:schoolName(st.schoolId),year:form.year.value,semester:form.semester.value,grade:form.grade.value,scores,score:Number(avg.toFixed(1)),status:"Pending Verification",issueDate:new Date().toISOString().slice(0,10),revokeReason:""});save();notify("Academic record submitted for verification.");}
+    function verifyRecord(id,decision,rejectionReason=""){
+      const r=db.records.find(x=>x.id===id);if(!r)return;
+      if(!authorize(`${decision.toLowerCase()} record`,["ministry_super_admin","academic_records_officer","ministry_admin","school_admin"]))return;
+      if(decision==="Approved"){
+        r.status="Verified";r.verificationId=r.verificationId||randomVerificationId();r.issueDate=new Date().toISOString().slice(0,10);r.revokeReason="";
+        db.activities.unshift({text:`Record ${r.verificationId} approved`,time:"Just now"});
+      }else if(decision==="Rejected"){r.status="Rejected";r.verificationId="";r.revokeReason=rejectionReason||"Record rejected by administrator";}
+      else if(decision==="Revoked"){r.status="Revoked";r.revokeReason=rejectionReason||"Record revoked by administrator";}
+      db.verificationAudit.unshift({recordId:r.id,verificationId:r.verificationId||"",action:decision.toUpperCase(),reason:r.revokeReason||"",by:user.name,time:new Date().toISOString()});
+      save();render();
+    }
+    function createTransfer(form){if(user.role!=="school_admin"){notify("Authorization denied: only the originating School Administrator can initiate transfers.");return;}const st=studentById(form.studentId.value),toId=Number(form.toSchoolId.value);if(!st||st.schoolId!==user.schoolId){notify("You cannot initiate a transfer for a student outside your school.");return;}if(st.schoolId===toId){notify("Student is already enrolled at the receiving school.");return;}db.transfers.unshift({id:nextId(db.transfers),studentId:st.id,fromSchoolId:st.schoolId,toSchoolId:toId,reason:form.reason.value.trim(),status:"Pending Review",created:new Date().toISOString().slice(0,10),reviewed:"",note:""});save();db.activities.unshift({text:`Transfer request created for ${st.name}`,time:"Just now"});save();notify("Transfer request submitted.");}
+    function decideTransfer(id,decision){const t=db.transfers.find(x=>x.id===id);if(!t)return;if(!["ministry_super_admin","transfer_review_officer","ministry_admin","school_admin"].includes(user.role)){notify("Transfer approval is restricted to authorized administrators.");return;}if(user.role==="school_admin"&&!canManageSchool(t.toSchoolId)){notify("Only the receiving school or authorized Ministry reviewer can decide.");return;}t.status=decision;t.reviewed=new Date().toISOString().slice(0,10);t.note=decision==="Approved"?"Approved after administrative review":"Rejected by receiving school";if(decision==="Approved"){const st=studentById(t.studentId);if(st)st.schoolId=t.toSchoolId;}db.activities.unshift({text:`Transfer ${decision.toLowerCase()} for ${studentById(t.studentId)?.name||"student"}`,time:"Just now"});save();notify(`Transfer ${decision.toLowerCase()}.`);}
+    function openProfile(id){profileId=id;tab="profiles";render();}
+
+    function filteredRecords(){
+      return db.records.filter(r=>{
+        const st=studentById(r.studentId),school=st&&db.schools.find(x=>x.id===st.schoolId);
+        if(!st)return false;
+        if(["school_admin","teacher"].includes(user.role)&&st.schoolId!==user.schoolId)return false;
+        if(dashboardFilters.year!=="All"&&r.year!==dashboardFilters.year)return false;
+        if(dashboardFilters.semester!=="All"&&r.semester!==dashboardFilters.semester)return false;
+        if(dashboardFilters.school!=="All"&&String(st.schoolId)!==dashboardFilters.school)return false;
+        if(dashboardFilters.county!=="All"&&st.county!==dashboardFilters.county)return false;
+        if(dashboardFilters.district!=="All"&&school?.district!==dashboardFilters.district)return false;
+        return true;
+      });
+    }
+    function filteredStudents(){
+      const ids=new Set(filteredRecords().map(r=>r.studentId));
+      let arr=db.students.filter(st=>{
+        if(["school_admin","teacher"].includes(user.role)&&st.schoolId!==user.schoolId)return false;
+        if(dashboardFilters.school!=="All"&&String(st.schoolId)!==dashboardFilters.school)return false;
+        if(dashboardFilters.county!=="All"&&st.county!==dashboardFilters.county)return false;
+        const school=db.schools.find(x=>x.id===st.schoolId);
+        if(dashboardFilters.district!=="All"&&school?.district!==dashboardFilters.district)return false;
+        return true;
+      });
+      if(dashboardFilters.year!=="All")arr=arr.filter(st=>ids.has(st.id)||st.year===Number(dashboardFilters.year.slice(0,4)));
+      return arr;
+    }
+    function subjectAverages(records=filteredRecords()){const totals={};db.subjects.forEach(s=>totals[s.name]=[]);records.forEach(r=>(r.scores||[]).forEach(x=>{if(totals[x.subject])totals[x.subject].push(Number(x.score));else totals[x.subject]=[Number(x.score)];}));return Object.entries(totals).filter(([,v])=>v.length).map(([name,v])=>[name,v.reduce((a,b)=>a+b,0)/v.length]).sort((a,b)=>b[1]-a[1]);}
+    function destroyCharts(){chartInstances.forEach(c=>c.destroy());chartInstances=[];}
+    function chart(canvasId,type,labels,data,options={}){
+      const el=document.getElementById(canvasId);if(!el||typeof Chart==="undefined")return;
+      const existing=Chart.getChart(el);
+      if(existing){existing.destroy();chartInstances=chartInstances.filter(instance=>instance!==existing);}
+      let datasets;
+      if(Array.isArray(data)&&data.length&&typeof data[0]==="object")datasets=data;
+      else if(Array.isArray(data))datasets=[{data,backgroundColor:["#315E91","#547EAA","#8FB0D1","#C62835","#16866a","#9aa9bc"],borderColor:"#315E91",borderWidth:1,borderRadius:3}];
+      else datasets=data;
+      const cfg={type,data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{boxWidth:10,font:{size:10}}}},scales:type==="pie"||type==="doughnut"?{}:{x:{ticks:{font:{size:10}}},y:{beginAtZero:true}},...options}};
+      chartInstances.push(new Chart(el,cfg));
+    }
+
+    function runAiPrompt(promptText){
+      const q=promptText.trim();if(!q)return;
+      db.aiChat.push({sender:"user",text:q,role:user.role,schoolId:user.schoolId??null});
+      const lower=q.toLowerCase(),data=aiData(),recs=data.records,studs=data.students,trends=aiTrendData(data);
+      let reply="";const noData="No matching data is available in the current role-scoped, filtered view.";
+      if(/promotion|readiness|promot|incomplete academic result/.test(lower)){
+        const findings=aiPromotionFindings(data),counts=["Meets demo criteria","Does not meet demo criteria","Incomplete results","Additional review"].map(status=>`${status}: ${findings.filter(x=>x.status===status).length}`);
+        reply=`Measured recommendation counts:\n${counts.join("\n")}\nCriteria: average ≥ ${db.promotionRequirements.minimumAverage}%, at least ${db.promotionRequirements.minimumSubjects} scored subjects, each ≥ ${db.promotionRequirements.minimumSubjectScore}%. These are demo criteria, not official school policy. No promotion or failure is performed.`;
+      }else if(/quality|incomplete.*record|missing.*record|duplicate|data quality/.test(lower)){
+        const quality=aiQualityFindings(data),incompleteSchools=aiIncompleteBySchool(data),issues=[["incomplete subject records",quality.incompleteRecords],["students with no academic record",quality.studentsWithoutRecords],["duplicate student IDs",quality.duplicateCodes.length],["missing student fields",quality.missingStudentFields],["invalid scores",quality.invalidScores],["missing/invalid record averages",quality.invalidRecordAverages],["inconsistent school associations",quality.inconsistentSchools],["verified records missing verification IDs",quality.verifiedMissingId]].filter(x=>x[1]>0);
+        reply=issues.length?`Measured data-quality warnings (counts):\n${issues.map(x=>`${x[0]}: ${x[1]}`).join("\n")}\nStudents with incomplete records by school:\n${incompleteSchools.map(x=>`${x[0]}: ${x[1]}`).join("\n")||"None found in this view."}\nThese are warnings for administrator review; the prototype changes no records automatically.`:`Measured finding: ${noData} No issues were found by the checks run on the available filtered data; this does not certify data completeness.`;
+      }else if(/gap|compare schools|difference between schools/.test(lower)){
+        const rankings=data.schools.map(sc=>{const rs=recs.filter(r=>studentById(r.studentId)?.schoolId===sc.id),avg=aiAverage(rs.map(r=>r.score));return avg===null?null:{school:sc,avg,n:rs.length};}).filter(x=>x&&x.n>=2).sort((a,b)=>b.avg-a.avg);
+        reply=rankings.length>=2?`Measured school averages (at least 2 records each):\n${rankings.slice(0,6).map(x=>`${x.school.name} (${x.school.type}): ${x.avg.toFixed(1)}%, n=${x.n}`).join("\n")}\nThe largest observed spread is ${(rankings[0].avg-rankings[rankings.length-1].avg).toFixed(1)} percentage points. Small samples and unmatched grades may make comparisons misleading; this is descriptive, not causal.`:`Insufficient data: fewer than two schools have at least two records each in the current view.`;
+      }else if(/gender|female|male/.test(lower)){
+        const dimension=aiQuestionDimension(lower,aiGenderDimension),grouped=aiGenderGroups(data,dimension);
+        reply=grouped.length?`Measured enrollment by ${dimension} (Female / Male / Other+unspecified):\n${grouped.slice(0,8).map(([name,c])=>`${name}: ${c.Female} / ${c.Male} / ${c.Other+c.Unspecified}`).join("\n")}\nCounts reflect recorded fields only; no reason for differences is inferred.`:noData;
+      }else if(/enrollment|student count|student population/.test(lower)&&/(district|school|grade)/.test(lower)){
+        const dimension=aiQuestionDimension(lower,"county"),grouped=aiGenderGroups(data,dimension);
+        reply=grouped.length?`Measured enrollment by ${dimension}:\n${grouped.slice(0,8).map(([name,c])=>`${name}: ${c.Female+c.Male+c.Other+c.Unspecified} students`).join("\n")}`:noData;
+      }else if(/enrollment/.test(lower)&&/(trend|change|year|growth)/.test(lower)){
+        const enrollYears=Object.entries(studs.reduce((a,s)=>{const y=aiEnrollmentYear(s);a[y]=(a[y]||0)+1;return a;},{})).sort((a,b)=>aiYearOrder(a[0])-aiYearOrder(b[0]));
+        if(enrollYears.length>=2){const [oldYear,oldCount]=enrollYears[enrollYears.length-2],[newYear,newCount]=enrollYears[enrollYears.length-1],change=aiPercentChange(oldCount,newCount);reply=`Measured enrollment by academic year: ${oldYear}: ${oldCount}; ${newYear}: ${newCount}. Change: ${change===null?"not calculable":`${change>=0?"+":""}${change.toFixed(1)}%`} (${newCount-oldCount>=0?"+":""}${newCount-oldCount} students).\nStudent enrollment years are mapped to academic-year labels from the stored student year. This compares available enrollment rows only; it is not a full historical census.`;}
+        else reply=`Insufficient data: fewer than two academic years are represented in this filtered view (${enrollYears.map(x=>`${x[0]}: ${x[1]}`).join("; ")||"no enrollment rows"}).`;
+      }else if(/trend|improv|declin|academic years/.test(lower)){
+        const changes=trends.schools.slice(0,6).map(x=>`${x.name}: ${x.change===null?"n/a":`${x.change>=0?"+":""}${x.change.toFixed(1)}%`} (${x.oldAvg.toFixed(1)}% to ${x.newAvg.toFixed(1)}%; n=${x.n})`);
+        const countyChanges=trends.counties.slice(0,5).map(x=>`${x.name}: ${x.change===null?"n/a":`${x.change>=0?"+":""}${x.change.toFixed(1)}%`}`);
+        reply=trends.years.length>=2?`Measured academic averages: ${trends.years.slice(-2).map(y=>`${y}: ${trends.averages[trends.years.indexOf(y)]?.toFixed(1)??"n/a"}%`).join("; ")}.\nSchool percent changes:\n${changes.join("\n")||"No school has comparable data."}\nCounty changes:\n${countyChanges.join("\n")||"No county has comparable data."}\nPercent changes use recorded scores and do not imply causation.`:`Insufficient trend data: fewer than two academic years are present under the current filters.`;
+      }else if(/support|flag|additional academic attention/.test(lower)){
+        const flagged=studs.filter(s=>recs.some(r=>r.studentId===s.id&&(Number(r.score)<70||r.status==="Pending Verification")));
+        reply=`Measured support-review flags: ${flagged.length} of ${studs.length} accessible students have a record below 70% or pending verification.\n${flagged.slice(0,8).map(s=>`- ${s.code}: ${s.name}`).join("\n")||"No students meet these demo flag rules."}\nRecommendation: authorized staff can review the records and consider appropriate support; this flag is not a diagnosis.`;
+      }else if(/subject|academic attention/.test(lower)){
+        const low=aiSubjectAverages(recs).slice(0,3);
+        reply=low.length?`Measured lowest subject averages:\n${low.map(x=>`${x[0]}: ${x[1].toFixed(1)}%`).join("\n")}\nRecommendation: review these subjects' results and consider targeted instructional support. This recommendation is a local rule, not a live AI conclusion.`:noData;
+      }else if(/strongest|top school|best performing school/.test(lower)){
+        const values=data.schools.map(sc=>{const scores=recs.filter(r=>studentById(r.studentId)?.schoolId===sc.id).map(r=>aiValidScore(r.score)).filter(score=>score!==null),avg=aiAverage(scores);return avg===null?null:{name:sc.name,avg,n:scores.length};}).filter(x=>x&&x.n>=2).sort((a,b)=>b.avg-a.avg).slice(0,5);
+        reply=values.length?`Measured recorded averages for schools with at least two records (not a quality judgment):\n${values.map(x=>`${x.name}: ${x.avg.toFixed(1)}%, n=${x.n}`).join("\n")}`:"Insufficient data: no school has at least two records in the current filtered view.";
+      }else if(/county|enrollment|student population/.test(lower)){
+        const counts=Object.entries(studs.reduce((a,s)=>{const key=s.county||"Unspecified";a[key]=(a[key]||0)+1;return a;},{})).sort((a,b)=>b[1]-a[1]);
+        reply=counts.length?`Measured enrollment by county in the current filtered view:\n${counts.slice(0,8).map(x=>`${x[0]}: ${x[1]} students`).join("\n")}`:noData;
+      }else if(/recommend/.test(lower)){
+        const low=aiSubjectAverages(recs)[0],quality=aiQualityFindings(data);
+        reply=`Data-backed recommendations:\n${low?`- Review instructional support and score patterns for ${low[0]} (observed average ${low[1].toFixed(1)}%).`:"- No subject scores are available to identify a subject priority."}\n${quality.incompleteRecords?`- Review ${quality.incompleteRecords} record(s) with fewer than ${db.promotionRequirements.minimumSubjects} scored subjects.`:"- No short subject lists were flagged by the configured demo check."}\nThese suggestions are generated from local rules and available data, not from a live AI model.`;
+      }else{
+        const avg=aiAverage(recs.map(r=>r.score));
+        reply=`Dataset summary: ${studs.length} accessible students, ${recs.length} academic records, ${data.schools.length} schools in the current filtered view.${avg===null?"":" Average recorded score: "+avg.toFixed(1)+"%."}\nYou can ask about enrollment, subjects, school performance trends/gaps, promotion recommendations, gender distribution, support flags, or data quality.`;
+      }
+      db.aiChat.push({sender:"ai",text:reply,role:user.role,schoolId:user.schoolId??null});save();render();
+    }
+
+    function setFilter(field,value){dashboardFilters[field]=value;destroyCharts();render();}
+    function resetFilters(){dashboardFilters={year:"All",semester:"All",county:"All",district:"All",school:"All"};render();}
+    function filtersMarkup(){
+      const years=["All",...new Set(db.records.map(r=>r.year))],semesters=["All","Semester 1","Semester 2"],districts=["All",...new Set(db.schools.map(s=>s.district))];
+      return `<div class="filters">
+        <select onchange="setFilter('year',this.value)" aria-label="Academic year"><option value="All" ${dashboardFilters.year==="All"?"selected":""}>All</option>${years.slice(1).map(v=>`<option value="${esc(v)}" ${dashboardFilters.year===v?"selected":""}>${esc(v)}</option>`).join("")}</select>
+        <select onchange="setFilter('semester',this.value)" aria-label="Semester">${semesters.map(v=>`<option value="${esc(v)}" ${dashboardFilters.semester===v?"selected":""}>${v==="All"?"All semesters":esc(v)}</option>`).join("")}</select>
+        <select onchange="setFilter('county',this.value)" aria-label="County"><option value="All" ${dashboardFilters.county==="All"?"selected":""}>All counties</option>${COUNTIES.map(v=>`<option value="${esc(v)}" ${dashboardFilters.county===v?"selected":""}>${esc(v)}</option>`).join("")}</select>
+        <select onchange="setFilter('district',this.value)" aria-label="District">${districts.map(v=>`<option value="${v==="All"?"All":esc(v)}" ${dashboardFilters.district===v?"selected":""}>${v==="All"?"All districts":esc(v)}</option>`).join("")}</select>
+        <select onchange="setFilter('school',this.value)" aria-label="School"><option value="All" ${dashboardFilters.school==="All"?"selected":""}>All schools</option>${db.schools.map(s=>`<option value="${s.id}" ${dashboardFilters.school===String(s.id)?"selected":""}>${esc(s.name)}</option>`).join("")}</select>
+      </div><div class="toolbar"><span class="muted">Filtered reporting view</span><button class="btn small" onclick="resetFilters()">Reset filters</button></div>`;
+    }
+
+    function renderAuth(){
+      return `<div class="auth-page"><div class="auth-card"><div style="display:flex;align-items:center;gap:12px;margin-bottom:16px"><div class="brand-mark" style="background:var(--navy);color:white">L</div><div><strong style="display:block;color:var(--navy);font-size:20px;letter-spacing:.5px">LEARNIS</strong><span class="muted">Connecting Schools. Strengthening Education.</span></div></div><div class="badge amber">Fictional demonstration • Authorized accounts only</div><h1 style="color:#102B55;margin:14px 0 4px">Sign In</h1><p class="muted">Liberia Education and Academic Records Network Information System</p><form class="form-grid" onsubmit="event.preventDefault();handleLogin(this)"><div class="field full">Email<input name="email" type="email" value="ministry.demo@lsars.lr" required></div><div class="field full">Password<input name="pass" type="password" value="LsarsDemo2026!" required></div><button type="submit" class="btn primary full" style="grid-column:1/-1">Sign In</button></form><div class="muted" style="margin-top:14px"><strong>Controlled development accounts</strong><br>Super Administrator: ministry.demo@lsars.lr / LsarsDemo2026!<br>School Registration: registration.demo@lsars.lr / RegistrationDemo2026!<br>School Admin: admin.monrovia@lsars.lr / SchoolDemo2026!<br>Teacher: teacher.demo@lsars.lr / TeacherDemo2026!</div></div></div>`;
+    }
+
+    function stat(icon,title,value,desc){return `<div class="card stat"><div class="stat-head"><span>${esc(title)}</span><span class="stat-icon">${esc(icon)}</span></div><div class="stat-value">${esc(value)}</div><div class="stat-desc">${esc(desc)}</div></div>`;}
+    function renderDashboard(){
+      const students=filteredStudents(),recs=filteredRecords();
+      const verified=recs.filter(r=>r.status==="Verified").length,pending=recs.filter(r=>r.status==="Pending Verification").length;
+      const transfers=db.transfers.filter(t=>{if(user.role==="school_admin"||user.role==="teacher")return t.toSchoolId===user.schoolId||t.fromSchoolId===user.schoolId;return true;});
+      const pendingTransfers=transfers.filter(t=>t.status==="Pending Review").length,avg=recs.length?recs.reduce((a,r)=>a+Number(r.score),0)/recs.length:0;
+      const teachers=db.users.filter(u=>u.role==="teacher").length;
+      const counties=new Set(students.map(s=>s.county)).size;
+      let html=`${filtersMarkup()}<div class="stats">${stat("ST","Registered students",students.length,"Fictional active records")}${stat("SC","Registered schools",db.schools.filter(s=>s.active).length,"Across selected view")}${stat("T","Registered teachers",teachers,"Assigned role accounts")}${stat("CT","Counties represented",counties,"Liberian counties")}${stat("OK","Verified records",verified,"Approved in prototype")}${stat("P","Pending records",pending,"Awaiting verification")}${stat("TR","Pending transfers",pendingTransfers,"Receiving-school action")}${stat("AV","Average performance",avg.toFixed(1)+"%","Recorded academic average")}</div>`;
+      html+=`<div class="grid-2">
+        <div class="card panel"><div class="panel-head"><span class="panel-title">Student gender distribution</span></div><div class="chart-wrap small"><canvas id="genderChart"></canvas></div></div>
+        <div class="card panel"><div class="panel-head"><span class="panel-title">Academic record verification</span></div><div class="chart-wrap small"><canvas id="verifyChart"></canvas></div></div>
+        <div class="card panel"><div class="panel-head"><span class="panel-title">Student population by county</span></div><div class="chart-wrap"><canvas id="countyChart"></canvas></div></div>
+        <div class="card panel"><div class="panel-head"><span class="panel-title">Student population by grade</span></div><div class="chart-wrap"><canvas id="gradeChart"></canvas></div></div>
+        <div class="card panel"><div class="panel-head"><span class="panel-title">Academic performance by subject</span></div><div class="chart-wrap"><canvas id="subjectChart"></canvas></div></div>
+        <div class="card panel"><div class="panel-head"><span class="panel-title">Student enrollment trend</span></div><div class="chart-wrap"><canvas id="enrollChart"></canvas></div></div>
+        <div class="card panel"><div class="panel-head"><span class="panel-title">Top-performing schools</span></div><div class="chart-wrap"><canvas id="schoolChart"></canvas></div></div>
+        <div class="card panel"><div class="panel-head"><span class="panel-title">Academic performance trend</span></div><div class="chart-wrap"><canvas id="trendChart"></canvas></div></div>
+        <div class="card panel"><div class="panel-head"><span class="panel-title">School performance comparison</span></div><div class="chart-wrap"><canvas id="compareChart"></canvas></div></div>
+        <div class="card panel"><div class="panel-head"><span class="panel-title">Student promotion status</span></div><div class="chart-wrap"><canvas id="promoChart"></canvas></div></div>
+      </div>`;
+      html+=`<div class="grid-2 section" style="margin-top:12px"><div class="card panel"><div class="panel-head"><span class="panel-title">Recent system activities</span></div><div>${(db.activities||[]).slice(0,5).map(a=>`<div style="padding:8px 0;border-bottom:1px solid #edf1f5"><strong>${esc(a.text)}</strong><div class="muted">${esc(a.time)}</div></div>`).join("")}</div></div>
+      <div class="card panel"><div class="panel-head"><span class="panel-title">Pending review queue</span></div><div>${recs.filter(r=>r.status==="Pending Verification").slice(0,5).map(r=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #edf1f5"><span><strong>${esc(studentById(r.studentId)?.name||"Student")}</strong><div class="muted">${esc(r.schoolName)} • ${esc(r.grade)}</div></span>${badge(r.status)}</div>`).join("")||'<span class="muted">No pending record verifications.</span>'}</div></div></div>`;
+      return html;
+    }
+
+    function initDashboardCharts(){
+      const students=filteredStudents(),recs=filteredRecords();
+      const genderCount={Female:0,Male:0};students.forEach(s=>genderCount[s.gender]=(genderCount[s.gender]||0)+1);
+      chart("genderChart","doughnut",Object.keys(genderCount),Object.values(genderCount));
+      const statusCount={};recs.forEach(r=>statusCount[r.status]=(statusCount[r.status]||0)+1);
+      chart("verifyChart","doughnut",Object.keys(statusCount),Object.values(statusCount));
+      const countyCount={};students.forEach(s=>countyCount[s.county]=(countyCount[s.county]||0)+1);
+      chart("countyChart","bar",Object.keys(countyCount),Object.values(countyCount),{indexAxis:"x"});
+      const gradeCount={};students.forEach(s=>gradeCount[s.grade||"Unspecified"]=(gradeCount[s.grade||"Unspecified"]||0)+1);
+      chart("gradeChart","bar",Object.keys(gradeCount),Object.values(gradeCount));
+      const av=subjectAverages(recs);
+      chart("subjectChart","bar",av.map(x=>x[0]),av.map(x=>Number(x[1].toFixed(1))),{indexAxis:"y"});
+      const years=[...new Set(db.students.map(s=>s.year))].sort();
+      chart("enrollChart","line",years.map(String),years.map(y=>db.students.filter(s=>s.year===y).length),{elements:{line:{tension:.35,borderColor:"#315E91"},point:{radius:3}}});
+      const schoolAv=db.schools.map(sc=>{const rs=recs.filter(r=>r.schoolName===sc.name);return rs.length?[sc.name,rs.reduce((a,r)=>a+Number(r.score),0)/rs.length]:null;}).filter(Boolean).sort((a,b)=>b[1]-a[1]).slice(0,5);
+      chart("schoolChart","bar",schoolAv.map(x=>x[0].replace(" Demo","")),schoolAv.map(x=>Number(x[1].toFixed(1))),{indexAxis:"y"});
+      const trendYear={};recs.forEach(r=>trendYear[r.year]=(trendYear[r.year]?[...trendYear[r.year],Number(r.score)]:[Number(r.score)]));
+      const trendLabels=Object.keys(trendYear).sort(),trendData=trendLabels.map(y=>trendYear[y].reduce((a,b)=>a+b,0)/trendYear[y].length);
+      chart("trendChart","line",trendLabels,trendData,{fill:true,elements:{line:{tension:.35,borderColor:"#315E91",backgroundColor:"rgba(49,94,145,.12)",fill:true},point:{radius:3}}});
+      const groupLabels=db.schools.slice(0,6).map(s=>s.name.replace(" Demo","").replace(" Academy",""));
+      const verifiedData=groupLabels.map((_,i)=>{const sc=db.schools[i];const rs=recs.filter(r=>r.schoolName===sc.name&&r.status==="Verified");return rs.length?rs.reduce((a,r)=>a+Number(r.score),0)/rs.length:0;});
+      const pendingData=groupLabels.map((_,i)=>{const sc=db.schools[i];const rs=recs.filter(r=>r.schoolName===sc.name&&r.status==="Pending Verification");return rs.length?rs.reduce((a,r)=>a+Number(r.score),0)/rs.length:0;});
+      chart("compareChart","bar",groupLabels,[{label:"Verified",data:verifiedData,backgroundColor:"#315E91"},{label:"Pending",data:pendingData,backgroundColor:"#C62835"}]);
+      const promoCount={Promoted:0,Support:0,Pending:0};recs.forEach(r=>{const p=(r.status==="Pending Verification")?"Pending":/support|needs/i.test(r.promo||r.status)?"Support":"Promoted";promoCount[p]=(promoCount[p]||0)+1;});
+      chart("promoChart","doughnut",Object.keys(promoCount),Object.values(promoCount));
+    }
+
+    function renderSchools(){
+      let list=isMinistry()?db.schools:db.schools.filter(s=>s.id===user.schoolId);
+      const q=schoolSearch.trim().toLowerCase();
+      if(q)list=list.filter(s=>`${s.name} ${s.code} ${s.county} ${s.district}`.toLowerCase().includes(q));
+      const edit=db.schools.find(s=>s.id===editingSchoolId);
+      return `<div class="toolbar"><div><h2 class="section-title">School Management</h2><span class="muted">${canRegisterSchool()?"Search, register, edit, approve, and manage schools":"View and update your registered school only"}</span></div>${canRegisterSchool()?`<button type="button" class="btn primary" onclick="document.getElementById('schoolForm').scrollIntoView()">Register New School</button>`:""}</div>
+      <div class="card panel section"><input class="search" value="${esc(schoolSearch)}" oninput="schoolSearch=this.value;render()" placeholder="Search school name, code, county, or district"></div>
+      <div class="card table-wrap"><table><thead><tr><th>School</th><th>County / District</th><th>Type</th><th>Population</th><th>Status</th><th>Actions</th></tr></thead><tbody>${list.map(s=>{const pop=db.students.filter(x=>x.schoolId===s.id).length,admin=db.users.find(u=>u.role==="school_admin"&&u.schoolId===s.id);return `<tr><td><button type="button" class="btn small" style="border:0;padding:0;text-align:left;font-size:12px" onclick="openSchoolProfile(${s.id})"><strong>${esc(s.name)}</strong></button><div class="muted">${esc(s.registrationId)} • ${esc(s.code)}</div><div class="muted">${esc(admin?.name||"Administrator not assigned")}</div></td><td>${esc(s.county)}<div class="muted">${esc(s.district)}</div></td><td>${esc(s.type)}</td><td>${pop} students</td><td>${badge(s.active?"Active":"Inactive")}</td><td><button type="button" class="btn small primary" onclick="openSchoolProfile(${s.id})">View Details</button> <button type="button" class="btn small" onclick="editSchool(${s.id})">Edit</button>${canRegisterSchool()?` <button type="button" class="btn small ${s.active?"danger":""}" onclick="toggleSchool(${s.id})">${s.active?"Suspend":"Activate"}</button>`:""}</td></tr>`;}).join("")||'<tr><td colspan="6">No matching schools</td></tr>'}</tbody></table></div>
+      ${edit?`<div class="card panel section" style="margin-top:12px"><h3 class="section-title">${canRegisterSchool()?"Edit official registration":"Update school information"}</h3><form class="form-grid" onsubmit="event.preventDefault();saveSchoolEdit(this)"><input type="hidden" name="schoolId" value="${edit.id}">${canRegisterSchool()?`<div class="field">Official school code<input name="code" value="${esc(edit.code)}" required></div><div class="field">School name<input name="name" value="${esc(edit.name)}" required></div><div class="field">County<select name="county">${COUNTIES.map(c=>`<option ${edit.county===c?"selected":""}>${esc(c)}</option>`).join("")}</select></div><div class="field">District<input name="district" value="${esc(edit.district)}" required></div><div class="field">School type<select name="type">${["Public","Mission","Private"].map(t=>`<option ${edit.type===t?"selected":""}>${t}</option>`).join("")}</select></div>`:`<div class="field">Official school code<input value="${esc(edit.code)}" disabled></div><div class="field">School name<input value="${esc(edit.name)}" disabled></div>`}<div class="field">Public contact<input name="contact" value="${esc(edit.contact||"")}"></div><div class="field full">Administrative information<textarea name="administrativeInfo">${esc(edit.administrativeInfo||"")}</textarea></div><div class="field full"><button type="submit" class="btn primary">Save changes</button> <button type="button" class="btn" onclick="editingSchoolId=null;render()">Cancel</button></div></form></div>`:""}
+      ${canRegisterSchool()?`<div id="schoolForm" class="card panel section" style="margin-top:12px"><h3 class="section-title">Register New School</h3><form class="form-grid" onsubmit="event.preventDefault();registerSchool(this)"><div class="field">Official school code<input name="code" required placeholder="SCH-MON-006"></div><div class="field">School name<input name="name" required></div><div class="field">County<select name="county">${COUNTIES.map(c=>`<option>${esc(c)}</option>`).join("")}</select></div><div class="field">District<input name="district" required></div><div class="field">School type<select name="type"><option>Public</option><option>Mission</option><option>Private</option></select></div><div class="field">Public contact<input name="contact"></div><div class="field">Designated administrator name<input name="adminName" required></div><div class="field">Administrator email<input name="adminEmail" type="email" required></div><div class="field full">Administrative information<textarea name="administrativeInfo"></textarea></div><div class="field full"><button type="submit" class="btn primary">Register School and Create Invitation</button></div></form></div>`:""}`;
+    }
+
+    function openSchoolProfile(id){if(user.role==="school_admin"&&user.schoolId!==id){notify("Authorization denied: this is another school's profile.");return;}schoolProfileId=id;schoolProfileTab="overview";tab="school_profile";render();}
+    function renderSchoolProfile(){
+      const s=db.schools.find(x=>x.id===schoolProfileId);if(!s)return `<div class="card panel">School not found.</div>`;
+      if(user.role==="school_admin"&&user.schoolId!==s.id){notify("Authorization denied: cross-school access prohibited.");tab="dashboard";return "";}
+      const students=db.students.filter(x=>x.schoolId===s.id),teachers=db.users.filter(x=>x.role==="teacher"&&x.schoolId===s.id),records=db.records.filter(r=>r.schoolName===s.name),verified=records.filter(r=>r.status==="Verified").length,pending=records.filter(r=>r.status==="Pending Verification").length,transfers=db.transfers.filter(t=>t.fromSchoolId===s.id||t.toSchoolId===s.id),avg=records.length?records.reduce((a,r)=>a+Number(r.score),0)/records.length:0,admin=db.users.find(u=>u.role==="school_admin"&&u.schoolId===s.id);
+      const tabs=[["overview","Overview"],["students","Students"],["teachers","Teachers"],["records","Academic Records"],["transfers","Transfers"],["activity","Activity History"]];
+      let body="";
+      if(schoolProfileTab==="overview"){
+        body=`<div class="stats">${stat("ST","Total students",students.length,"Registered at this school")}${stat("T","Total teachers",teachers.length,"Assigned school staff")}${stat("AR","Academic records",records.length,"Issued or submitted")}${stat("OK","Verified records",verified,"Verified by administrators")}${stat("P","Pending records",pending,"Awaiting verification")}${stat("TR","Student transfers",transfers.length,"Incoming and outgoing")}${stat("AV","Average performance",avg.toFixed(1)+"%","Recorded academic average")}</div><div class="grid-2"><div class="card panel"><h3 class="section-title">School information</h3><div class="muted">Official name: <strong>${esc(s.name)}</strong></div><div class="muted">Registration: <strong>${esc(s.registrationId)}</strong></div><div class="muted">Type: ${esc(s.type)}</div><div class="muted">County: ${esc(s.county)} • District: ${esc(s.district)}</div><div class="muted">Registered: ${esc(s.registrationDate)}</div><div class="muted">Administrator: ${esc(admin?.name||"Invitation pending")}</div></div><div class="card panel"><h3 class="section-title">Invitation status</h3>${s.invitation?.status==="Pending Setup"?`<div class="muted">${esc(s.invitation.status)}</div><div class="muted">Development preview email: ${esc(s.invitation.email||"Not specified")}</div><div class="muted">Expires: ${esc(s.invitation.expires)}</div><button class="btn small" onclick="previewInvitation(${s.id})">Preview Invitation</button> <button class="btn small" onclick="resendInvitation(${s.id})">Resend Preview</button> <button class="btn small danger" onclick="revokeInvitation(${s.id})">Revoke Invitation</button>`:`<div class="muted">${esc(s.invitation?.status||"Activated")}</div>`}</div></div>`;
+      }else if(schoolProfileTab==="students"){
+        body=`<div class="toolbar"><input class="search" id="schoolStudentSearch" placeholder="Search student name or ID" oninput="filterSchoolStudents(this.value)"><select id="schoolGradeFilter" class="search" onchange="filterSchoolStudents(document.getElementById('schoolStudentSearch')?.value||'')"><option value="">All grades</option>${["Grade 7","Grade 8","Grade 9","Grade 10","Grade 11","Grade 12"].map(g=>`<option>${g}</option>`).join("")}</select></div><div class="card table-wrap"><table><thead><tr><th>Student</th><th>Grade</th><th>Academic year</th><th>Action</th></tr></thead><tbody id="schoolStudentRows">${students.map(st=>`<tr data-name="${esc(st.name.toLowerCase())}" data-grade="${esc(st.grade||"")}"><td><strong>${esc(st.name)}</strong><div class="muted">${esc(st.code)}</div></td><td>${esc(st.grade||"")}</td><td>${esc(st.year)}</td><td><button class="btn small" onclick="openProfile(${st.id})">View profile</button></td></tr>`).join("")}</tbody></table></div>`;
+      }else if(schoolProfileTab==="teachers"){
+        body=`<div class="card table-wrap"><table><thead><tr><th>Teacher</th><th>Email</th><th>Status</th></tr></thead><tbody>${teachers.map(t=>`<tr><td><strong>${esc(t.name)}</strong></td><td>${esc(t.email)}</td><td>${badge(t.active===false?"Inactive":"Active")}</td></tr>`).join("")||'<tr><td colspan="3">No teachers assigned.</td></tr>'}</tbody></table></div>`;
+      }else if(schoolProfileTab==="records"){
+        body=`<div class="card table-wrap"><table><thead><tr><th>Student</th><th>Year / Grade</th><th>Average</th><th>Status</th></tr></thead><tbody>${records.map(r=>`<tr><td>${esc(studentById(r.studentId)?.name||"Student")}</td><td>${esc(r.year)} • ${esc(r.grade)}</td><td>${esc(Number(r.score).toFixed(1))}%</td><td>${badge(r.status)}</td></tr>`).join("")||'<tr><td colspan="4">No academic records.</td></tr>'}</tbody></table></div>`;
+      }else if(schoolProfileTab==="transfers"){
+        body=`<div class="card table-wrap"><table><thead><tr><th>Student</th><th>Route</th><th>Status</th></tr></thead><tbody>${transfers.map(t=>`<tr><td>${esc(studentById(t.studentId)?.name||"Student")}</td><td>${esc(schoolName(t.fromSchoolId))} → ${esc(schoolName(t.toSchoolId))}</td><td>${badge(t.status)}</td></tr>`).join("")||'<tr><td colspan="3">No transfers.</td></tr>'}</tbody></table></div>`;
+      }else{
+        body=`<div class="card panel">${(db.schoolAudit||[]).filter(a=>a.schoolId===s.id).concat((db.activities||[]).map((a,i)=>({time:a.time,action:a.text,schoolId:null})).filter(a=>a.schoolId===s.id)).map(a=>`<div style="padding:8px 0;border-bottom:1px solid #edf1f5"><strong>${esc(a.action||a.text)}</strong><div class="muted">${esc(a.time||a.by||"")}</div></div>`).join("")||'<span class="muted">No school activity has been recorded.</span>'}</div>`;
+      }
+      return `<button class="btn small" onclick="tab='schools';render()">Back to School Management</button><div class="card panel section" style="margin-top:12px"><div class="profile-header"><div class="avatar">${esc(s.name.split(" ").map(x=>x[0]).slice(0,2).join(""))}</div><div><h2 style="margin:0;color:#102B55">${esc(s.name)}</h2><div class="muted">${esc(s.registrationId)} • ${esc(s.type)} • ${esc(s.county)}</div>${badge(s.active?"Active":"Inactive")}</div></div></div><div class="tabs" style="background:white;border:1px solid var(--line);overflow-x:auto">${tabs.map(([id,label])=>`<button type="button" class="${schoolProfileTab===id?"active":""}" onclick="schoolProfileTab='${id}';render()">${label}</button>`).join("")}</div><div style="margin-top:12px">${body}</div>`;
+    }
+    function filterSchoolStudents(q){const rows=document.querySelectorAll("#schoolStudentRows tr"),grade=document.getElementById("schoolGradeFilter")?.value||"";rows.forEach(row=>{const text=row.textContent.toLowerCase();row.style.display=text.includes(q.toLowerCase())&&(!grade||row.dataset.grade===grade)?"":"none";});}
+    function previewInvitation(id){const s=db.schools.find(x=>x.id===id);if(!s)return;const base=PUBLIC_BASE||location.href.split("#")[0].replace(/[^/]*$/,"");notify(`LEARNIS invitation preview for ${s.name}: ${base}/index.html#setup-invitation/${s.invitation?.token||"revoked"} • Expires ${s.invitation?.expires||"when revoked"} • Email not configured.`);}
+    function resendInvitation(id){if(!canRegisterSchool()){notify("Authorization denied.");return;}const s=db.schools.find(x=>x.id===id);if(!s)return;s.invitation.status="Pending Setup";s.invitation.expires=new Date(Date.now()+48*60*60*1000).toISOString();s.invitation.token=randomVerificationId().replace(/[^A-Z0-9]/g,"");save();notify("Invitation preview regenerated. Email delivery is not configured.");}
+    function revokeInvitation(id){if(!canRegisterSchool()){notify("Authorization denied.");return;}const s=db.schools.find(x=>x.id===id);if(!s)return;s.invitation.status="Revoked";s.invitation.token="";save();notify("Administrator invitation revoked in the prototype.");}
+    function renderSubjects(){
+      return `<div class="toolbar"><div><h2 class="section-title">Subject directory</h2><span class="muted">Subjects available for academic records</span></div></div>${user.role!=="teacher"?`<div class="card panel section"><form class="form-grid" onsubmit="event.preventDefault();addSubject(this);this.reset()"><div class="field">Subject name<input name="name" required></div><div class="field">Subject code<input name="code" placeholder="Optional"></div><div class="field full">Grade level<input name="level" placeholder="Grades 7–12"></div><div class="field full"><button class="btn primary">Add subject</button></div></form></div>`:""}<div class="card table-wrap"><table><thead><tr><th>Subject</th><th>Code</th><th>Grade level</th><th>Status</th></tr></thead><tbody>${db.subjects.map(s=>`<tr><td><strong>${esc(s.name)}</strong></td><td>${esc(s.code)}</td><td>${esc(s.level)}</td><td>${badge("Active")}</td></tr>`).join("")}</tbody></table></div>`;
+    }
+
+    function renderStudents(){
+      let list=db.students.filter(s=>isMinistry()||s.schoolId===user.schoolId);
+      return `<div class="toolbar"><div><h2 class="section-title">Student register</h2><span class="muted">${list.length} student records in your access scope</span></div></div>
+      ${user.role==="school_admin"?`<div class="card panel section"><h3 class="section-title">Register Student</h3><form class="form-grid" onsubmit="event.preventDefault();addStudent(this)"><div class="field">Full name<input name="name" required></div><div class="field">Date of birth<input name="dob" type="date" required></div><div class="field">Gender<select name="gender"><option>Female</option><option>Male</option></select></div><div class="field">County<select name="county">${COUNTIES.map(c=>`<option>${esc(c)}</option>`).join("")}</select></div><div class="field">Official school<input value="${esc(schoolName(user.schoolId))}" disabled></div><div class="field">Enrollment year<input name="year" type="number" min="2020" max="2035" value="2026" required></div><div class="field">Current grade<select name="grade">${["Grade 7","Grade 8","Grade 9","Grade 10","Grade 11","Grade 12"].map(g=>`<option>${g}</option>`).join("")}</select></div><div class="field" style="justify-content:flex-end"><button class="btn primary">Register Student</button></div></form></div>`:""}
+      <div class="card table-wrap"><table><thead><tr><th>Student</th><th>School</th><th>County</th><th>Grade</th><th>Actions</th></tr></thead><tbody>${list.map(s=>`<tr><td><strong>${esc(s.name)}</strong><div class="muted">${esc(s.code)}</div></td><td>${esc(schoolName(s.schoolId))}</td><td>${esc(s.county)}</td><td>${esc(s.grade||"Unspecified")}</td><td><button class="btn small" onclick="openProfile(${s.id})">View profile</button></td></tr>`).join("")}</tbody></table></div>`;
+    }
+
+    function renderProfiles(){
+      const s=studentById(profileId)||db.students.find(x=>canAccessStudent(x));if(!s)return `<div class="card panel"><span class="muted">Select a student from the Student Register.</span></div>`;
+      const recs=db.records.filter(r=>r.studentId===s.id),trans=db.transfers.filter(t=>t.studentId===s.id),avg=recs.length?recs.reduce((a,r)=>a+Number(r.score),0)/recs.length:0;
+      return `<button class="btn small" onclick="tab='students';render()">Back to student register</button><div class="card panel section" style="margin-top:12px"><div class="profile-header"><div class="avatar">${esc(s.name.split(" ").map(x=>x[0]).slice(0,2).join(""))}</div><div><h2 style="margin:0;color:#102B55">${esc(s.name)}</h2><div class="muted">${esc(s.code)} • ${esc(s.gender)} • ${esc(s.grade||"Unspecified")}</div></div></div><div class="grid-3" style="margin-top:16px">${stat("SC","Current school",schoolName(s.schoolId),"Institution")}${stat("CT","County",s.county,"Residential county")}${stat("AV","Academic average",avg.toFixed(1)+"%","Across available records")}</div></div>
+      <div class="grid-2"><div class="card panel"><div class="panel-head"><span class="panel-title">Academic history</span></div>${recs.map(r=>`<div style="padding:9px 0;border-bottom:1px solid #edf1f5"><div style="display:flex;justify-content:space-between"><strong>${esc(r.year)} • ${esc(r.grade)}</strong><span>${esc(Number(r.score).toFixed(1))}%</span></div><div class="muted">${esc(r.semester)} • ${badge(r.status)}</div><div class="muted">${r.scores.map(x=>esc(x.subject)+": "+esc(x.score)+"%").join(" • ")}</div>${r.status==="Verified"?`<button class="btn small" style="margin-top:7px" onclick="tab='verification';render();setTimeout(()=>showQR('${esc(r.verificationId)}'),30)">Generate QR Code</button>`:""}</div>`).join("")||'<span class="muted">No academic records.</span>'}</div>
+      <div class="card panel"><div class="panel-head"><span class="panel-title">Transfer history</span></div>${trans.map(t=>`<div style="padding:9px 0;border-bottom:1px solid #edf1f5"><strong>${esc(schoolName(t.fromSchoolId))} → ${esc(schoolName(t.toSchoolId))}</strong><div class="muted">${esc(t.reason)}</div>${badge(t.status)}</div>`).join("")||'<span class="muted">No transfer history.</span>'}</div></div>`;
+    }
+
+    function renderRecords(){
+      let list=db.records.filter(r=>{const s=studentById(r.studentId);return s&&(isMinistry()||s.schoolId===user.schoolId);});
+      return `<div class="toolbar"><div><h2 class="section-title">Academic records</h2><span class="muted">Submit, review, verify, reject, or revoke records</span></div></div>
+      ${user.role==="school_admin"?`<div class="card panel section"><h3 class="section-title">Create academic record</h3><form onsubmit="event.preventDefault();addRecord(this)"><div class="form-grid"><div class="field">Student<select name="studentId">${db.students.filter(s=>s.schoolId===user.schoolId).map(s=>`<option value="${s.id}">${esc(s.code)} — ${esc(s.name)}</option>`).join("")}</select></div><div class="field">Academic year<input name="year" value="2025/2026" required></div><div class="field">Semester<select name="semester"><option>Semester 1</option><option>Semester 2</option></select></div><div class="field">Grade<input name="grade" value="Grade 10" required></div></div><div style="margin-top:12px"><div class="toolbar"><strong>Subject scores</strong><button type="button" class="btn small" onclick="recordRows.push({subject:'Mathematics',score:75});render()">Add subject</button></div>${recordRows.map((r,i)=>`<div class="score-row"><select onchange="updateDraft(${i},'subject',this.value);">${db.subjects.map(s=>`<option ${r.subject===s.name?"selected":""}>${esc(s.name)}</option>`).join("")}</select><input type="number" min="0" max="100" value="${esc(r.score)}" oninput="updateDraft(${i},'score',this.value)"><button type="button" class="btn danger small" onclick="removeDraftRow(${i})">X</button></div>`).join("")}<div class="muted">Calculated average: <strong>${calcDraft().toFixed(1)}%</strong></div></div><button class="btn primary" style="margin-top:12px">Submit for verification</button></form></div>`:""}
+      <div class="card table-wrap"><table><thead><tr><th>Student</th><th>Year / Grade</th><th>Subjects and average</th><th>Status</th><th>Administrative action</th></tr></thead><tbody>${list.map(r=>{const s=studentById(r.studentId);const chips=r.scores.map(x=>`<span class="badge gray" style="margin:2px">${esc(x.subject)} ${esc(x.score)}%</span>`).join("");return `<tr><td><strong>${esc(s?.name||"Student")}</strong><div class="muted">${esc(s?.code||"")}</div><div class="muted">${esc(r.schoolName)}</div></td><td>${esc(r.year)}<div class="muted">${esc(r.semester)} • ${esc(r.grade)}</div></td><td>${chips}<div><strong>${esc(Number(r.score).toFixed(1))}% average</strong></div></td><td>${badge(r.status)}${r.verificationId?`<div class="muted">${esc(r.verificationId)}</div>`:""}${r.revokeReason?`<div class="muted">${esc(r.revokeReason)}</div>`:""}</td><td>${r.status==="Verified"?`<button class="btn small" onclick="tab='verification';render();setTimeout(()=>showQR('${esc(r.verificationId)}'),30)">Generate QR Code</button><br>`:""}${user.role==="teacher"?"No administrative action":r.status==="Pending Verification"?`<button class="btn small success" onclick="verifyRecord(${r.id},'Approved')">Approve</button> <button class="btn small danger" onclick="verifyRecord(${r.id},'Rejected',prompt('Reason for rejection')||'Record rejected')">Reject</button>`:r.status==="Verified"?`<button class="btn small danger" onclick="verifyRecord(${r.id},'Revoked',prompt('Reason for revocation')||'Record revoked')">Revoke</button>`:"No action available"}</td></tr>`;}).join("")}</tbody></table></div>`;
+    }
+
+    function renderVerification(){
+      const match=(location.hash||"").match(/^#(?:verify=|verify-record\/)([^&]+)/),hashId=match?decodeURIComponent(match[1]):"";
+      return `<div class="toolbar"><div><h2 class="section-title">Record verification registry</h2><span class="muted">Centralized prototype verification and QR issuance</span></div></div>
+      <div class="grid-2"><div class="card panel"><h3 class="section-title">Verify Academic Record</h3><form onsubmit="event.preventDefault();showVerification(document.getElementById('verifyInput').value)" class="form-grid"><div class="field full">Verification ID<input id="verifyInput" value="${esc(hashId)}" placeholder="LEARNIS-2026-XXXXXXXX"></div><div class="field full"><button type="submit" class="btn primary">Verify record</button></div></form><div id="verificationResult" class="section" style="margin-top:12px"></div></div>
+      <div class="card panel"><h3 class="section-title">Approved record QR codes</h3><div class="table-wrap"><table><thead><tr><th>Record</th><th>Status</th><th>Action</th></tr></thead><tbody>${db.records.filter(r=>r.status==="Verified").map(r=>`<tr><td><strong>${esc(r.verificationId)}</strong><div class="muted">${esc(studentById(r.studentId)?.name||"Student")} • ${esc(r.year)}</div></td><td>${badge(r.status)}</td><td><button class="btn small" onclick="showQR('${esc(r.verificationId)}')">Generate QR Code</button></td></tr>`).join("")}</tbody></table></div></div></div>
+      <div class="card panel section" style="margin-top:12px"><h3 class="section-title">Verification audit history</h3><div class="table-wrap"><table><thead><tr><th>Time</th><th>Action</th><th>Record</th><th>Authorized by</th></tr></thead><tbody>${db.verificationAudit.slice(0,20).map(a=>`<tr><td>${esc(a.time)}</td><td>${badge(a.action)}</td><td>${esc(a.verificationId||"No verification ID")}${a.reason?`<div class="muted">${esc(a.reason)}</div>`:""}</td><td>${esc(a.by)}</td></tr>`).join("")||'<tr><td colspan="4">No verification actions recorded.</td></tr>'}</tbody></table></div></div>
+      <div id="qrModal" class="hidden card panel verification-box"><div class="toolbar"><strong>LEARNIS Academic Record QR</strong><button class="btn small" onclick="this.parentElement.parentElement.classList.add('hidden')">Close</button></div><div id="qr"></div><div id="qrReference" style="text-align:center;margin:8px 0"></div><div id="qrVerificationLink" class="muted" style="text-align:center;overflow-wrap:anywhere;margin-bottom:10px"></div><div style="text-align:center"><button class="btn primary small" onclick="downloadQRCode()">Download QR PNG</button></div><p class="muted" style="text-align:center">QR is a prototype shortcut. It does not by itself prove institutional authenticity.</p></div>`;
+    }
+    function showVerification(id){
+      const r=db.records.find(x=>x.verificationId&&x.verificationId.toLowerCase()===String(id).trim().toLowerCase()),el=document.getElementById("verificationResult");if(!el)return;
+      if(!r){el.innerHTML=`${badge("INVALID")}<p class="muted">This verification ID does not match an active registry record.</p>`;return;}
+      const s=studentById(r.studentId);
+      const publicStatus=r.status==="Verified"?"VERIFIED":r.status==="Pending Verification"?"PENDING":r.status==="Rejected"?"REJECTED":r.status==="Revoked"?"REVOKED":"INVALID";
+      const limitedName=s?.name?`${s.name.split(" ").slice(0,-1).join(" ")} ${s.name.split(" ").at(-1)?.[0]||""}.`.trim():"Limited identity unavailable";
+      el.innerHTML=`${badge(publicStatus)}<div style="margin-top:10px"><strong>${esc(r.verificationId)}</strong><div class="muted">Student: ${esc(limitedName)}</div><div class="muted">Issuing school: ${esc(r.schoolName)}</div><div class="muted">Academic year: ${esc(r.year)} • Grade: ${esc(r.grade)}</div><div class="muted">Record issue date: ${esc(r.issueDate)}</div>${r.status==="Revoked"?`<div class="muted">Revocation reason: ${esc(r.revokeReason||"Not specified")}</div>`:""}${r.status==="Rejected"?`<div class="muted">Rejection reason: ${esc(r.revokeReason||"Not specified")}</div>`:""}</div><p class="muted">This fictional centralized registry demonstrates the prototype workflow. It is not institutional proof of authenticity.</p>`;
+    }
+    function showQR(id){
+      const modal=document.getElementById("qrModal"),box=document.getElementById("qr");if(!modal||!box)return;box.innerHTML="";modal.classList.remove("hidden");
+      const base=PUBLIC_BASE||location.href.split("#")[0].replace(/[^/]*$/,"");
+      const url=`${base.replace(/\/$/,"")}/index.html#/verify-record/${encodeURIComponent(id)}`;
+      const reference=document.getElementById("qrReference"),link=document.getElementById("qrVerificationLink");
+      if(reference)reference.textContent=`Verification ID: ${id}`;
+      if(link){link.replaceChildren();const anchor=document.createElement("a");anchor.href=url;anchor.textContent=url;anchor.target="_blank";anchor.rel="noopener noreferrer";link.appendChild(anchor);}
+      if(typeof QRCode!=="undefined"){
+        new QRCode(box,{text:url,width:180,height:180,colorDark:"#102B55",colorLight:"#FFFFFF"});
+        box.dataset.url=url;box.dataset.id=id;
+      }else box.innerHTML=`<div class="muted">QR library unavailable. Verification URL:<br>${esc(url)}</div>`;
+    }
+    function downloadQRCode(){
+      const box=document.getElementById("qr");if(!box)return;
+      const canvas=box.querySelector("canvas"),img=box.querySelector("img");
+      let blobUrl="";
+      if(canvas){canvas.toBlob(b=>{if(b){blobUrl=URL.createObjectURL(b);downloadUrl(blobUrl,`LEARNIS-${box.dataset.id||"record"}.png`);setTimeout(()=>URL.revokeObjectURL(blobUrl),1000);}}, "image/png");}
+      else if(img&&img.src){downloadUrl(img.src,`LEARNIS-${box.dataset.id||"record"}.png`);}
+    }
+    function downloadUrl(url,name){
+      const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+    }
+
+    function renderTransfers(){
+      let list=db.transfers.filter(t=>isMinistry()||t.toSchoolId===user.schoolId||t.fromSchoolId===user.schoolId);
+      const counts={Pending:list.filter(t=>t.status==="Pending Review").length,Approved:list.filter(t=>t.status==="Approved").length,Rejected:list.filter(t=>t.status==="Rejected").length};
+      return `<div class="toolbar"><div><h2 class="section-title">Student transfers</h2><span class="muted">Initiation, review, approval, rejection, and transfer history</span></div></div><div class="stats">${stat("TR","Transfer requests",list.length,"In access scope")}${stat("P","Pending",counts.Pending,"Awaiting review")}${stat("OK","Approved",counts.Approved,"School updated")}${stat("RJ","Rejected",counts.Rejected,"No school change")}</div>
+      ${user.role==="school_admin"?`<div class="card panel section"><h3 class="section-title">Initiate transfer</h3><form class="form-grid" onsubmit="event.preventDefault();createTransfer(this)"><div class="field">Student<select name="studentId">${db.students.filter(s=>s.schoolId===user.schoolId).map(s=>`<option value="${s.id}">${esc(s.code)} — ${esc(s.name)}</option>`).join("")}</select></div><div class="field">Receiving school<select name="toSchoolId">${db.schools.filter(s=>s.active&&s.id!==user.schoolId).map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select></div><div class="field full">Reason<textarea name="reason" required placeholder="Transfer reason"></textarea></div><div class="field full"><button class="btn primary">Submit transfer request</button></div></form></div>`:""}
+      <div class="card table-wrap"><table><thead><tr><th>Student</th><th>Route</th><th>Reason / dates</th><th>Status</th><th>Administrative action</th></tr></thead><tbody>${list.map(t=>{const s=studentById(t.studentId);const isReceiving=t.toSchoolId===user.schoolId||isMinistry();return `<tr><td><strong>${esc(s?.name||"Student")}</strong><div class="muted">${esc(s?.code||"")}</div></td><td>${esc(schoolName(t.fromSchoolId))}<br>to <strong>${esc(schoolName(t.toSchoolId))}</strong></td><td>${esc(t.reason)}<div class="muted">Created ${esc(t.created)}${t.reviewed?" • Reviewed "+esc(t.reviewed):""}</div>${t.note?`<div class="muted">${esc(t.note)}</div>`:""}</td><td>${badge(t.status)}</td><td>${t.status==="Pending Review"&&isReceiving&&user.role!=="teacher"?`<button class="btn small success" onclick="decideTransfer(${t.id},'Approved')">Approve</button> <button class="btn small danger" onclick="decideTransfer(${t.id},'Rejected')">Reject</button>`:"No action available"}</td></tr>`;}).join("")}</tbody></table></div>`;
+    }
+
+    function aiData(){
+      const records=filteredRecords(),matchedStudents=new Set(records.map(r=>r.studentId));
+      let students=filteredStudents();
+      if(dashboardFilters.semester!=="All")students=students.filter(st=>matchedStudents.has(st.id));
+      return {records,students,schools:db.schools.filter(sc=>{
+        if(["school_admin","teacher"].includes(user?.role)&&sc.id!==user.schoolId)return false;
+        if(dashboardFilters.school!=="All"&&String(sc.id)!==dashboardFilters.school)return false;
+        if(dashboardFilters.county!=="All"&&sc.county!==dashboardFilters.county)return false;
+        if(dashboardFilters.district!=="All"&&sc.district!==dashboardFilters.district)return false;
+        return true;
+      })};
+    }
+    function visibleAiChat(){
+      const greeting="Dataset-based LEARNIS demo assistant ready. Ask for county enrollment, low subjects, strongest schools, or support recommendations.";
+      return db.aiChat.filter(m=>m.role===user.role&&(m.schoolId??null)===(user.schoolId??null)||!m.role&&m.sender==="ai"&&m.text===greeting);
+    }
+    function aiValidScore(value){
+      if(value===null||value===undefined||String(value).trim()==="")return null;
+      const score=Number(value);return Number.isFinite(score)&&score>=0&&score<=100?score:null;
+    }
+    function aiAverage(values){const nums=values.map(aiValidScore).filter(value=>value!==null);return nums.length?nums.reduce((a,b)=>a+b,0)/nums.length:null;}
+    function aiSubjectAverages(records){
+      const totals={};
+      records.forEach(r=>(r.scores||[]).forEach(item=>{
+        const score=aiValidScore(item.score),subject=String(item.subject||"").trim();
+        if(score===null||!subject)return;
+        (totals[subject]||(totals[subject]=[])).push(score);
+      }));
+      return Object.entries(totals).map(([name,scores])=>[name,aiAverage(scores)]).sort((a,b)=>a[1]-b[1]);
+    }
+    function aiPercentChange(previous,current){return previous===null||current===null||previous===0?null:((current-previous)/Math.abs(previous))*100;}
+    function aiYearOrder(value){const match=String(value||"").match(/\d{4}/);return match?Number(match[0]):0;}
+    function aiEnrollmentYear(student){const year=Number(student.year);return Number.isFinite(year)&&year>0?`${year-1}/${year}`:"Unspecified";}
+    function aiInsight(title,summary,evidence,severity="info"){
+      const label=severity==="warning"?"Review":severity==="positive"?"Measured":"Analysis";
+      const color=severity==="warning"?"amber":severity==="positive"?"green":"gray";
+      return `<section class="card panel ai-insight"><div class="panel-head"><h3>${esc(title)}</h3><span class="badge ${color}">${label}</span></div><p class="muted">${summary}</p><details class="ai-evidence"><summary>Evidence and details</summary>${evidence}</details></section>`;
+    }
+    function aiTable(headers,rows){
+      if(!rows.length)return '<p class="muted">No matching data is available for this view.</p>';
+      return `<div class="ai-table-wrap"><table class="ai-table"><thead><tr>${headers.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(cell=>`<td>${esc(cell??"—")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    }
+    function aiTrendData(data){
+      const years=[...new Set(data.records.map(r=>r.year))].sort((a,b)=>aiYearOrder(a)-aiYearOrder(b));
+      const averages=years.map(year=>aiAverage(data.records.filter(r=>r.year===year).map(r=>r.score)));
+      const compare=(keyFn,minPerYear=1)=>{
+        const buckets={};
+        data.records.forEach(r=>{
+          const st=studentById(r.studentId);if(!st)return;
+          const score=aiValidScore(r.score);if(score===null)return;
+          const key=keyFn(st,r);(buckets[key]||(buckets[key]={}))[r.year]||(buckets[key][r.year]=[]);
+          buckets[key][r.year].push(score);
+        });
+        const priorYears=years.slice(-2);if(priorYears.length<2)return [];
+        return Object.entries(buckets).map(([name,byYear])=>{
+          const before=byYear[priorYears[0]]||[],after=byYear[priorYears[1]]||[];
+          if(before.length<minPerYear||after.length<minPerYear)return null;
+          const oldAvg=aiAverage(before),newAvg=aiAverage(after);
+          return {name,oldAvg,newAvg,change:aiPercentChange(oldAvg,newAvg),n:before.length+after.length,from:priorYears[0],to:priorYears[1]};
+        }).filter(Boolean).sort((a,b)=>b.change-a.change);
+      };
+      const terms={};
+      data.records.forEach(r=>{const score=aiValidScore(r.score);if(score===null)return;const key=`${r.year}|${r.semester||"Unspecified"}`;(terms[key]||(terms[key]=[])).push(score);});
+      const termChanges=years.flatMap(year=>{
+        const first=terms[`${year}|Semester 1`]||[],second=terms[`${year}|Semester 2`]||[];
+        const firstAvg=aiAverage(first),secondAvg=aiAverage(second);
+        return firstAvg===null||secondAvg===null?[]:[{year,firstAvg,secondAvg,change:secondAvg-firstAvg,firstN:first.length,secondN:second.length}];
+      });
+      return {years,averages,schools:compare(st=>schoolName(st.schoolId)),counties:compare(st=>st.county),terms:termChanges,subjects:(()=>{
+        const prior=years.slice(-2);if(prior.length<2)return [];
+        return [...new Set(data.records.flatMap(r=>(r.scores||[]).map(s=>s.subject)))].map(subject=>{
+          const beforeValues=data.records.filter(r=>r.year===prior[0]).flatMap(r=>(r.scores||[]).filter(s=>s.subject===subject).map(s=>aiValidScore(s.score)).filter(score=>score!==null));
+          const afterValues=data.records.filter(r=>r.year===prior[1]).flatMap(r=>(r.scores||[]).filter(s=>s.subject===subject).map(s=>aiValidScore(s.score)).filter(score=>score!==null));
+          const before=aiAverage(beforeValues),after=aiAverage(afterValues);
+          return before===null||after===null||beforeValues.length<2||afterValues.length<2?null:{name:subject,oldAvg:before,newAvg:after,change:after-before,n:beforeValues.length+afterValues.length,from:prior[0],to:prior[1]};
+        }).filter(x=>x&&Math.abs(x.change)>=5).sort((a,b)=>Math.abs(b.change)-Math.abs(a.change));
+      })()};
+    }
+    function aiPromotionFindings(data){
+      const requirements=db.promotionRequirements,recordsByStudent={};
+      data.records.forEach(r=>{(recordsByStudent[r.studentId]||(recordsByStudent[r.studentId]=[])).push(r);});
+      return data.students.map(st=>{
+        const recs=(recordsByStudent[st.id]||[]).slice().sort((a,b)=>aiYearOrder(b.year)-aiYearOrder(a.year)||String(b.semester).localeCompare(String(a.semester)));
+        const record=recs[0];
+        if(!record)return {student:st,status:"Incomplete results",detail:"No record in the selected view",record:null};
+        const scores=(record.scores||[]).map(x=>x.score===null||x.score===undefined||String(x.score).trim()===""?NaN:Number(x.score)).filter(Number.isFinite);
+        if(scores.length<Number(requirements.minimumSubjects))return {student:st,status:"Incomplete results",detail:`${scores.length} scored subjects; ${requirements.minimumSubjects} required`,record};
+        if(record.status!=="Verified"||scores.some(s=>s<0||s>100))return {student:st,status:"Additional review",detail:`Record status: ${record.status}`,record};
+        const average=aiAverage(scores),lowest=Math.min(...scores);
+        if(average>=Number(requirements.minimumAverage)&&lowest>=Number(requirements.minimumSubjectScore))return {student:st,status:"Meets demo criteria",detail:`Average ${average.toFixed(1)}%; lowest subject ${lowest}%`,record};
+        return {student:st,status:"Does not meet demo criteria",detail:`Average ${average.toFixed(1)}%; lowest subject ${lowest}%`,record};
+      });
+    }
+    function aiGenderGroups(data,dimension){
+      const groups={};
+      data.students.forEach(st=>{
+        const school=db.schools.find(x=>x.id===st.schoolId),key=dimension==="district"?(school?.district||"Unknown"):dimension==="school"?schoolName(st.schoolId):dimension==="grade"?(st.grade||"Unspecified"):dimension==="year"?aiEnrollmentYear(st):st.county||"Unspecified";
+        const group=groups[key]||(groups[key]={Female:0,Male:0,Other:0,Unspecified:0});
+        const gender=["Female","Male"].includes(st.gender)?st.gender:st.gender? "Other":"Unspecified";
+        group[gender]++;
+      });
+      return Object.entries(groups).sort((a,b)=>(b[1].Female+b[1].Male+b[1].Other+b[1].Unspecified)-(a[1].Female+a[1].Male+a[1].Other+a[1].Unspecified));
+    }
+    function aiQuestionDimension(question,fallback){
+      if(question.includes("district"))return "district";
+      if(question.includes("school"))return "school";
+      if(question.includes("grade"))return "grade";
+      if(question.includes("academic year")||question.includes(" by year"))return "year";
+      if(question.includes("county"))return "county";
+      return fallback;
+    }
+    function aiQualityFindings(data){
+      const duplicateCodes=Object.entries(data.students.reduce((acc,st)=>{const code=String(st.code||"").trim();if(code)acc[code]=(acc[code]||0)+1;return acc;},{})).filter(([,n])=>n>1);
+      let missingStudentFields=0,invalidScores=0,invalidRecordAverages=0,duplicateSubjects=0,missingScoreRecords=0,incompleteRecords=0,inconsistentSchools=0,verifiedMissingId=0,averageMismatch=0,unusualPatterns=0;
+      data.students.forEach(st=>{if(!st.name||!st.code||!st.gender||!st.grade||!st.county||!st.dob)missingStudentFields++;if(!db.schools.some(sc=>sc.id===st.schoolId))inconsistentSchools++;});
+      data.records.forEach(r=>{
+        const scores=r.scores||[],subjects=scores.map(x=>String(x.subject||"").toLowerCase());
+        if(aiValidScore(r.score)===null)invalidRecordAverages++;
+        if(!scores.length)missingScoreRecords++;
+        if(scores.length<Number(db.promotionRequirements.minimumSubjects))incompleteRecords++;
+        if(scores.some(x=>x.score===null||x.score===undefined||String(x.score).trim()===""||!Number.isFinite(Number(x.score))||Number(x.score)<0||Number(x.score)>100))invalidScores++;
+        if(new Set(subjects).size<subjects.length)duplicateSubjects++;
+        const validScores=scores.map(x=>Number(x.score)).filter(x=>Number.isFinite(x)&&x>=0&&x<=100);
+        if(validScores.length>=3&&(new Set(validScores).size===1||validScores.filter(x=>x===0||x===100).length>=2))unusualPatterns++;
+        const computed=aiAverage(scores.map(x=>x.score));
+        if(computed!==null&&Number.isFinite(Number(r.score))&&Math.abs(computed-Number(r.score))>1)averageMismatch++;
+        const st=studentById(r.studentId);
+        if(!st||!db.schools.some(sc=>sc.id===st.schoolId)||(st&&r.schoolName&&schoolName(st.schoolId)!==r.schoolName))inconsistentSchools++;
+        if(r.status==="Verified"&&!r.verificationId)verifiedMissingId++;
+      });
+      const recordedStudents=new Set(data.records.map(r=>r.studentId));
+      const studentsWithoutRecords=data.students.filter(st=>!recordedStudents.has(st.id)).length;
+      return {duplicateCodes,missingStudentFields,invalidScores,invalidRecordAverages,duplicateSubjects,missingScoreRecords,incompleteRecords,inconsistentSchools,verifiedMissingId,averageMismatch,unusualPatterns,studentsWithoutRecords};
+    }
+    function aiIncompleteBySchool(data){
+      const grouped={};
+      data.students.forEach(st=>{
+        const school=schoolName(st.schoolId),entries=data.records.filter(r=>r.studentId===st.id);
+        const incomplete=entries.length===0||entries.some(r=>(r.scores||[]).length<Number(db.promotionRequirements.minimumSubjects)||(r.scores||[]).some(x=>aiValidScore(x.score)===null));
+        if(incomplete)grouped[school]=(grouped[school]||0)+1;
+      });
+      return Object.entries(grouped).sort((a,b)=>b[1]-a[1]);
+    }
+    function renderAI(){
+      const data=aiData(),records=data.records,students=data.students,requirements=db.promotionRequirements;
+      const countyCounts=Object.entries(students.reduce((a,s)=>{a[s.county||"Unspecified"]=(a[s.county||"Unspecified"]||0)+1;return a;},{})).sort((a,b)=>b[1]-a[1]);
+      const subjects=aiSubjectAverages(records);
+      const schoolScores=data.schools.map(sc=>{const scores=records.filter(r=>studentById(r.studentId)?.schoolId===sc.id).map(r=>aiValidScore(r.score)).filter(score=>score!==null),avg=aiAverage(scores);return avg===null?null:{school:sc,avg,n:scores.length};}).filter(Boolean).sort((a,b)=>b.avg-a.avg);
+      const rankedSchools=schoolScores.filter(x=>x.n>=2);
+      const support=students.filter(st=>records.some(r=>r.studentId===st.id&&((aiValidScore(r.score)!==null&&aiValidScore(r.score)<70)||r.status==="Pending Verification")));
+      const trends=aiTrendData(data),promotion=aiPromotionFindings(data),quality=aiQualityFindings(data);
+      const gender=aiGenderGroups(data,aiGenderDimension);
+      const gaps=schoolScores.filter(x=>x.n>=2);
+      const lowest=subjects.slice(0,3);
+      const schoolTrendRows=[...trends.schools.filter(x=>x.change>=0).slice(0,3),...trends.schools.filter(x=>x.change<0).slice(-3).reverse()].map(x=>[x.name,`${x.oldAvg.toFixed(1)}% → ${x.newAvg.toFixed(1)}%`,`${x.change>=0?"+":""}${x.change.toFixed(1)}%`,x.n]);
+      const countyTrendRows=[...trends.counties.filter(x=>x.change>=0).slice(0,5),...trends.counties.filter(x=>x.change<0).slice(-5).reverse()].map(x=>[x.name,`${x.oldAvg.toFixed(1)}% → ${x.newAvg.toFixed(1)}%`,`${x.change>=0?"+":""}${x.change.toFixed(1)}%`]);
+      const termTrendRows=trends.terms.map(x=>[x.year,`${x.firstAvg.toFixed(1)}% (n=${x.firstN})`,`${x.secondAvg.toFixed(1)}% (n=${x.secondN})`,`${x.change>=0?"+":""}${x.change.toFixed(1)} pp`]);
+      const subjectTrendRows=trends.subjects.slice(0,5).map(x=>[x.name,`${x.oldAvg.toFixed(1)}% → ${x.newAvg.toFixed(1)}%`,`${x.change>=0?"+":""}${x.change.toFixed(1)} percentage points`,x.n]);
+      const promotionRows=promotion.slice(0,8).map(x=>[x.student.code,x.student.name,x.status,x.detail]);
+      const genderRows=gender.slice(0,8).map(([name,c])=>[name,c.Female,c.Male,c.Other+c.Unspecified]);
+      const trendGapRows=trends.schools.map(x=>[x.name,`${x.oldAvg.toFixed(1)}% → ${x.newAvg.toFixed(1)}%`,`${x.change>=0?"+":""}${x.change.toFixed(1)}%`,x.n]);
+      const genderByYear={};
+      students.forEach(st=>{
+        const year=aiEnrollmentYear(st),gender=["Female","Male"].includes(st.gender)?st.gender:st.gender?"Other":"Unspecified";
+        const counts=genderByYear[year]||(genderByYear[year]={Female:0,Male:0,Other:0,Unspecified:0});
+        counts[gender]++;
+      });
+      const genderYears=Object.keys(genderByYear).sort((a,b)=>aiYearOrder(a)-aiYearOrder(b));
+      const genderTrendRows=genderYears.length<2?[]:["Female","Male","Other","Unspecified"].map(gender=>{
+        const before=genderByYear[genderYears[genderYears.length-2]][gender],after=genderByYear[genderYears[genderYears.length-1]][gender],change=aiPercentChange(before,after);
+        return [gender,`${genderYears[genderYears.length-2]}: ${before}`,`${genderYears[genderYears.length-1]}: ${after}`,change===null?"n/a":`${change>=0?"+":""}${change.toFixed(1)}%`];
+      });
+      const qualityRows=[
+        ["Student records missing name/code/gender/grade/county/date of birth",quality.missingStudentFields],
+        ["Duplicate student identification numbers",quality.duplicateCodes.length],
+        ["Students with no academic record in this view",quality.studentsWithoutRecords],
+        ["Records with missing subject scores",quality.missingScoreRecords],
+        [`Records with fewer than ${requirements.minimumSubjects} subjects`,quality.incompleteRecords],
+        ["Invalid/out-of-range scores",quality.invalidScores],
+        ["Missing or invalid record averages",quality.invalidRecordAverages],
+        ["Potential unusual score patterns (identical/repeated boundary scores)",quality.unusualPatterns],
+        ["Duplicate subject entries in a record",quality.duplicateSubjects],
+        ["Inconsistent or missing school associations",quality.inconsistentSchools],
+        ["Verified records missing verification ID",quality.verifiedMissingId],
+        ["Stored averages differing from subject scores (>1 point)",quality.averageMismatch]
+      ];
+      const matchedSchoolGroups=(groupKey)=>{
+        const buckets={};
+        records.forEach(r=>{const st=studentById(r.studentId),school=st&&db.schools.find(x=>x.id===st.schoolId);if(!st||!school)return;
+          if(groupKey==="subject")(r.scores||[]).forEach(score=>{const value=aiValidScore(score.score);if(value===null)return;const key=`${score.subject}|${school.type}`;(buckets[key]||(buckets[key]={}))[school.id]||(buckets[key][school.id]={school,values:[]});buckets[key][school.id].values.push(value);});
+          else{const value=aiValidScore(r.score);if(value===null)return;const key=`${r.grade||st.grade||"Unspecified"}|${school.type}`;(buckets[key]||(buckets[key]={}))[school.id]||(buckets[key][school.id]={school,values:[]});buckets[key][school.id].values.push(value);}
+        });
+        return Object.entries(buckets).flatMap(([group,bySchool])=>{
+          const eligible=Object.values(bySchool).filter(x=>x.values.length>=2);
+          if(eligible.length<2)return [];
+          const rated=eligible.map(x=>({...x,avg:aiAverage(x.values)})).sort((a,b)=>b.avg-a.avg);
+          return [{group,schoolType:rated[0].school.type,top:rated[0],bottom:rated[rated.length-1],gap:rated[0].avg-rated[rated.length-1].avg}];
+        }).sort((a,b)=>b.gap-a.gap).slice(0,5);
+      };
+      const subjectGaps=matchedSchoolGroups("subject"),gradeGaps=matchedSchoolGroups("grade");
+      const gapContext=(rows,groupTitle)=>rows.length?aiTable([groupTitle,"Comparable type","Higher avg (n)","Lower avg (n)","Gap (pp)"],rows.map(x=>[x.group,x.schoolType,`${x.top.school.name}: ${x.top.avg.toFixed(1)}% (${x.top.values.length})`,`${x.bottom.school.name}: ${x.bottom.avg.toFixed(1)}% (${x.bottom.values.length})`,x.gap.toFixed(1)])):'<p class="muted">No same-type comparison has at least two observations per school in this filtered dataset.</p>';
+      const gapsBody=gaps.length>=2?`<p>Largest observed overall average spread among schools with at least two records: ${esc(gaps[0].school.name)} ${gaps[0].avg.toFixed(1)}% vs ${esc(gaps[gaps.length-1].school.name)} ${gaps[gaps.length-1].avg.toFixed(1)}% (${(gaps[0].avg-gaps[gaps.length-1].avg).toFixed(1)} percentage points). These are descriptive, not causal comparisons.</p>${aiTable(["School","County / type","Records","Average"],gaps.map(x=>[x.school.name,`${x.school.county} / ${x.school.type}`,x.n,`${x.avg.toFixed(1)}%`]))}<h4>Academic trend comparison</h4>${aiTable(["School","Earlier → latest average","Change","Records"],trendGapRows)}<h4>Subject-level gaps (same school type)</h4>${gapContext(subjectGaps,"Subject") }<h4>Grade-level gaps (same school type)</h4>${gapContext(gradeGaps,"Grade") }<p class="muted">Only matched same-type subject/grade groups with at least two observations per school are compared. Small samples are not statistically adjusted; results are not causal.</p>`:'<p class="muted">At least two schools with two or more records each are needed to compare overall gaps. Current filtered data is insufficient.</p>';
+      const promotionEditor=["ministry_super_admin","academic_records_officer","ministry_admin"].includes(user?.role)?`<form class="ai-config" onsubmit="event.preventDefault();saveAiPromotionRequirements(this)"><label class="field">Minimum average (%)<input name="minimumAverage" type="number" min="0" max="100" step="1" value="${esc(requirements.minimumAverage)}" required></label><label class="field">Minimum scored subjects<input name="minimumSubjects" type="number" min="1" max="20" step="1" value="${esc(requirements.minimumSubjects)}" required></label><label class="field">Minimum subject score (%)<input name="minimumSubjectScore" type="number" min="0" max="100" step="1" value="${esc(requirements.minimumSubjectScore)}" required></label><button class="btn small primary">Save demo criteria</button></form>`:`<div class="ai-callout">Current demo criteria: average ≥ ${esc(requirements.minimumAverage)}%, at least ${esc(requirements.minimumSubjects)} scored subjects, and every subject ≥ ${esc(requirements.minimumSubjectScore)}%.`;
+      const promotionEvidence=`<div class="ai-callout warning">Recommendations only; no student is promoted or failed. The prototype has no official school-specific policy configured. These editable demo criteria are not official Ministry requirements.</div><div style="margin:10px 0">${promotionEditor}${promotionEditor.startsWith("<div")?"</div>":""}</div><p class="muted">${promotion.filter(x=>x.status==="Meets demo criteria").length} meet demo criteria; ${promotion.filter(x=>x.status==="Does not meet demo criteria").length} do not currently meet them; ${promotion.filter(x=>x.status==="Incomplete results").length} have incomplete results; ${promotion.filter(x=>x.status==="Additional review").length} require review.</p>${aiTable(["Student ID","Student","Recommendation","Basis"],promotionRows)}`;
+      const qualityEvidence=`${aiTable(["Data-quality check","Affected items"],qualityRows)}<h4>Students with incomplete records by school</h4>${aiTable(["School","Students needing record completion"],aiIncompleteBySchool(data))}${quality.duplicateCodes.length?`<p>Duplicate IDs: ${esc(quality.duplicateCodes.map(x=>`${x[0]} (${x[1]})`).join(", "))}</p>`:""}<p class="muted">Potential patterns are review prompts, not proof of error. Warnings are observational only. No student or academic record is automatically changed or deleted.</p>`;
+      const genderDetails=`<label class="field" style="max-width:260px">Group by<select onchange="setAiGenderDimension(this.value)">${[["county","County"],["district","District"],["school","School"],["grade","Grade level"],["year","Academic year (from enrollment year)"]].map(([value,label])=>`<option value="${value}" ${aiGenderDimension===value?"selected":""}>${label}</option>`).join("")}</select></label><div class="ai-chart"><canvas id="aiGenderChart" aria-label="Enrollment by gender and ${esc(aiGenderDimension)}"></canvas></div>${aiTable([aiGenderDimension==="year"?"Academic year":aiGenderDimension[0].toUpperCase()+aiGenderDimension.slice(1),"Female","Male","Other / unspecified"],genderRows)}<h4>Gender enrollment trend</h4>${aiTable(["Gender","Earlier year","Latest year","Change"],genderTrendRows)}${genderYears.length<2?'<p class="muted">At least two academic years must be represented to calculate a gender enrollment trend.</p>':""}<p class="muted">Counts describe recorded gender fields only; no cause is inferred.</p>`;
+      return `${filtersMarkup()}<div class="toolbar"><div><h2 class="section-title">AI Academic Intelligence</h2><span class="muted">Nine dataset-grounded insights • Demo analysis mode; no live AI service is connected</span></div><button class="btn primary" onclick="refreshAiAnalysis()">Refresh analysis</button></div>
+      <div class="ai-callout section">Scope: ${students.length} accessible students, ${records.length} academic records, ${data.schools.length} schools. All findings respect your role and the selected year, semester, county, district, and school filters. ${dashboardFilters.semester!=="All"?"Student counts are limited to students represented by a record in the selected semester because enrollment rows do not store semester. ":""}Last refreshed: ${esc(aiLastRefresh)}.</div>
+      <div class="ai-grid">
+        ${aiInsight("1. County Enrollment",countyCounts.length?`${countyCounts[0][0]} has the largest recorded enrollment in this filtered view (${countyCounts[0][1]} of ${students.length} students).`:"No student enrollment matches the selected filters.",aiTable(["County","Students"],countyCounts.slice(0,8)))}
+        ${aiInsight("2. Lowest-Performing Subjects",lowest.length?`${lowest[0][0]} has the lowest observed subject average (${lowest[0][1].toFixed(1)}%) in this view.`:"No subject scores are available in this filtered view.",aiTable(["Subject","Average","Scored entries"],lowest.map(([name,avg])=>[name,`${avg.toFixed(1)}%`,records.reduce((n,r)=>n+(r.scores||[]).filter(x=>x.subject===name).length,0)])),"warning")}
+        ${aiInsight("3. Strongest Schools",rankedSchools.length?`${rankedSchools[0].school.name} has the highest recorded average among schools with at least two records (${rankedSchools[0].avg.toFixed(1)}%, n=${rankedSchools[0].n}).`:"Insufficient data: no school has at least two records in this filtered view.",aiTable(["School","County","Records","Average"],rankedSchools.slice(0,5).map(x=>[x.school.name,x.school.county,x.n,`${x.avg.toFixed(1)}%`])))}
+        ${aiInsight("4. Student Support Flags",`${support.length} accessible student${support.length===1?"":"s"} have a record below 70% or pending verification in this view. This is a review flag, not a diagnosis.`,aiTable(["Student ID","Student","School","Flag"],support.slice(0,8).map(st=>{const r=records.find(x=>x.studentId===st.id&&(Number(x.score)<70||x.status==="Pending Verification"));return [st.code,st.name,schoolName(st.schoolId),r?`${Number(r.score).toFixed(1)}% • ${r.status}`:"Review"];})),"warning")}
+        ${aiInsight("5. Academic Improvement Trends",trends.years.length>=2?`Comparing ${trends.years.slice(-2).join(" with ")}. School and county comparisons may include small samples; counts are shown. Subject shifts are shown only with at least two scores per year and a change of 5 or more percentage points.`:"At least two academic years are needed to measure changes. No change is inferred from one-year data.",`<div class="ai-chart"><canvas id="aiTrendChart" aria-label="Average academic score by year"></canvas></div><h4>School changes (% change)</h4>${aiTable(["School","Average: earlier → latest","Change","Records"],schoolTrendRows)}<h4>County changes (% change)</h4>${aiTable(["County","Average: earlier → latest","Change"],countyTrendRows)}<h4>Within-year semester changes (percentage points)</h4>${aiTable(["Academic year","Semester 1 average","Semester 2 average","Change"],termTrendRows)}${dashboardFilters.semester!=="All"&&!termTrendRows.length?'<p class="muted">Semester comparisons require both semesters; the current semester filter selects only one.</p>':""}<h4>Subject changes (percentage points; shifts ≥5, n≥2 each year)</h4>${aiTable(["Subject","Average: earlier → latest","Change","Scores"],subjectTrendRows)}${trends.years.length<2?'<p class="muted">Selected filters currently limit the view to one academic year.</p>':""}`)}
+        ${aiInsight("6. Promotion Readiness",`${promotion.length} students assessed in the selected view against the current demo criteria. Findings are staff recommendations only.`,promotionEvidence,"warning")}
+        ${aiInsight("7. School Performance Gaps",gaps.length>=2?`${gaps.length} schools have at least two records each; the descriptive score spread is ${(gaps[0].avg-gaps[gaps.length-1].avg).toFixed(1)} percentage points.`:"Insufficient school-level samples for a meaningful gap comparison.",gapsBody,"warning")}
+        ${aiInsight("8. Enrollment Gender Analysis",`${students.length} student records grouped by ${aiGenderDimension}; totals reflect recorded gender only.`,genderDetails)}
+        ${aiInsight("9. Academic Record Quality Insights",`${qualityRows.filter(x=>Number(x[1])>0).length} of ${qualityRows.length} data-quality checks have findings in this filtered view.`,qualityEvidence,"warning")}
+      </div>
+      <div class="card panel section" style="margin-top:12px"><div class="toolbar"><div><h3 class="section-title" style="margin-bottom:2px">Ask LEARNIS AI</h3><span class="muted">Local demo analysis • responses cite calculated indicators and disclose limited data</span></div><span class="badge amber">No live AI connected</span></div>
+        <div class="ai-question-prompts"><button class="btn small" onclick="runAiPrompt('Which counties have the highest enrollment?')">Highest enrollment</button><button class="btn small" onclick="runAiPrompt('Which subjects need the most academic attention?')">Subject attention</button><button class="btn small" onclick="runAiPrompt('Which schools are improving academically?')">School trends</button><button class="btn small" onclick="runAiPrompt('How many students may need additional academic support?')">Support flags</button><button class="btn small" onclick="runAiPrompt('Which schools have incomplete academic records?')">Incomplete records</button><button class="btn small" onclick="runAiPrompt('How has student enrollment changed between academic years?')">Enrollment trends</button></div>
+        <div class="ai-chat" aria-live="polite">${visibleAiChat().slice(-12).map(m=>`<div class="message ${m.sender==="user"?"user":"ai"}">${esc(m.text)}</div>`).join("")}</div><form style="display:flex;gap:8px;margin-top:10px" onsubmit="event.preventDefault();runAiPrompt(document.getElementById('aiQuestion').value)"><input id="aiQuestion" name="q" class="search" style="flex:1" required placeholder="Ask about data you are authorized to view"><button type="submit" class="btn primary">Ask</button></form>
+      </div>`;
+    }
+    function setAiGenderDimension(value){if(["county","district","school","grade","year"].includes(value)){aiGenderDimension=value;render();}}
+    function refreshAiAnalysis(){aiLastRefresh=new Date().toLocaleTimeString();destroyCharts();render();}
+    function saveAiPromotionRequirements(form){
+      if(!authorize("change demo promotion criteria",["ministry_super_admin","academic_records_officer","ministry_admin"]))return;
+      const minimumAverage=Number(form.minimumAverage.value),minimumSubjects=Number(form.minimumSubjects.value),minimumSubjectScore=Number(form.minimumSubjectScore.value);
+      if(!Number.isFinite(minimumAverage)||minimumAverage<0||minimumAverage>100||!Number.isInteger(minimumSubjects)||minimumSubjects<1||minimumSubjects>20||!Number.isFinite(minimumSubjectScore)||minimumSubjectScore<0||minimumSubjectScore>100){notify("Enter valid criteria: percentages from 0 to 100 and 1 to 20 subjects.");return;}
+      db.promotionRequirements={minimumAverage,minimumSubjects,minimumSubjectScore};save();aiLastRefresh=new Date().toLocaleTimeString();render();
+    }
+    function initAICharts(){
+      const data=aiData(),trends=aiTrendData(data);
+      chart("aiTrendChart","line",trends.years,trends.averages.map(x=>x===null?null:Number(x.toFixed(1))),{plugins:{legend:{display:false}},scales:{y:{beginAtZero:false,min:0,max:100,title:{display:true,text:"Average score (%)"}}}});
+      const groups=aiGenderGroups(data,aiGenderDimension),colors={Female:"#C62835",Male:"#315E91",Other:"#8FB0D1",Unspecified:"#9aa9bc"};
+      chart("aiGenderChart","bar",groups.map(x=>x[0]),Object.keys(colors).map(label=>({label,data:groups.map(([,counts])=>counts[label]),backgroundColor:colors[label],borderRadius:3})),{scales:{x:{stacked:true,ticks:{font:{size:9}}},y:{stacked:true,beginAtZero:true}}});
+    }
+
+    function renderReports(){
+      const rs=filteredRecords(),studs=filteredStudents();
+      return `<div class="print-brand"><strong>LEARNIS</strong><div>Liberia Education and Academic Records Network Information System</div><div>Connecting Schools. Strengthening Education.</div></div><div class="toolbar"><div><h2 class="section-title">Reports and exports</h2><span class="muted">Exports respect the dashboard filters</span></div><div><button class="btn" onclick="exportCSV('students')">Export students CSV</button> <button class="btn" onclick="exportCSV('records')">Export records CSV</button> <button class="btn primary" onclick="window.print()">Print / PDF report</button></div></div>
+      ${filtersMarkup()}<div class="grid-2"><div class="card panel"><h3 class="section-title">Student enrollment report</h3><div class="muted">${studs.length} students • ${new Set(studs.map(s=>s.county)).size} counties represented</div><table style="margin-top:12px"><thead><tr><th>County</th><th>Students</th></tr></thead><tbody>${COUNTIES.map(c=>[c,studs.filter(s=>s.county===c).length]).filter(x=>x[1]).map(x=>`<tr><td>${esc(x[0])}</td><td>${x[1]}</td></tr>`).join("")||'<tr><td colspan="2">No matching students</td></tr>'}</tbody></table></div>
+      <div class="card panel"><h3 class="section-title">Academic performance report</h3><div class="muted">${rs.length} records • ${rs.length? (rs.reduce((a,r)=>a+Number(r.score),0)/rs.length).toFixed(1):"0.0"}% average</div><table style="margin-top:12px"><thead><tr><th>Subject</th><th>Average</th></tr></thead><tbody>${subjectAverages(rs).map(x=>`<tr><td>${esc(x[0])}</td><td>${x[1].toFixed(1)}%</td></tr>`).join("")||'<tr><td colspan="2">No matching records</td></tr>'}</tbody></table></div></div>
+      <div class="card panel section" style="margin-top:12px"><h3 class="section-title">Transfer report</h3><table><thead><tr><th>Student</th><th>From</th><th>To</th><th>Status</th></tr></thead><tbody>${db.transfers.map(t=>`<tr><td>${esc(studentById(t.studentId)?.name||"Student")}</td><td>${esc(schoolName(t.fromSchoolId))}</td><td>${esc(schoolName(t.toSchoolId))}</td><td>${badge(t.status)}</td></tr>`).join("")}</tbody></table></div>
+      <div class="card panel section" style="margin-top:12px"><h3 class="section-title">Verified academic record QR codes</h3><div class="grid-3">${rs.filter(r=>r.status==="Verified"&&r.verificationId).map(r=>`<div class="card panel" style="min-height:220px;text-align:center"><strong>${esc(r.verificationId)}</strong><div class="muted">${esc(studentById(r.studentId)?.name||"Student")}</div><div class="report-qr" data-id="${esc(r.verificationId)}" style="margin:8px auto"></div></div>`).join("")||'<span class="muted">No verified records match the report filters.</span>'}</div></div>`;
+    }
+
+    function exportCSV(type){
+      let rows;
+      if(type==="students"){const list=filteredStudents();rows=[["Student ID","Name","Gender","County","School","Grade"],...list.map(s=>[s.code,s.name,s.gender,s.county,schoolName(s.schoolId),s.grade||""])];
+      }else{rows=[["Verification ID","Student","School","Year","Semester","Grade","Average","Status"],...filteredRecords().map(r=>[r.verificationId,studentById(r.studentId)?.name||"",r.schoolName,r.year,r.semester,r.grade,r.score,r.status])];}
+      const csv=[["LEARNIS — Liberia Education and Academic Records Network Information System"],["Connecting Schools. Strengthening Education."],...rows].map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\n"),blob=new Blob([csv],{type:"text/csv"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`learnis-${type}-report.csv`;a.click();URL.revokeObjectURL(a.href);
+    }
+    function renderPersonnel(){
+      if(!isSuper()){notify("Authorization denied: only the Ministry Super Administrator manages personnel.");return '<div class="card panel">Only the Ministry Super Administrator can manage Ministry personnel.</div>';}
+      const roles=[["ministry_super_admin","Ministry Super Administrator"],["school_registration_officer","School Registration Officer"],["academic_records_officer","Academic Records Officer"],["education_data_analyst","Education Data Analyst"],["transfer_review_officer","Transfer Review Officer"]];
+      return `<div class="toolbar"><div><h2 class="section-title">Ministry Personnel</h2><span class="muted">Controlled account and least-privilege role management</span></div></div><div class="card panel section"><h3 class="section-title">Add Ministry Personnel</h3><form class="form-grid" onsubmit="event.preventDefault();addMinistryPersonnel(this)"><div class="field">Full name<input name="name" required></div><div class="field">Official email<input name="email" type="email" required></div><div class="field">Assigned role<select name="role">${roles.map(r=>`<option value="${r[0]}">${esc(r[1])}</option>`).join("")}</select></div><div class="field" style="justify-content:flex-end"><button class="btn primary">Create Account and Invitation</button></div></form></div><div class="card table-wrap"><table><thead><tr><th>Personnel</th><th>Role</th><th>Last login</th><th>Status</th><th>Actions</th></tr></thead><tbody>${db.users.filter(u=>isMinistryUser(u)).map(u=>`<tr><td><strong>${esc(u.name)}</strong><div class="muted">${esc(u.email)}</div></td><td>${esc(roleLabel(u.role))}</td><td>${esc(u.lastLogin||"Never")}</td><td>${badge(u.active===false?"Inactive":"Active")}</td><td>${u.role==="ministry_super_admin"&&u.id===1?"Protected":`<button class="btn small" onclick="togglePersonnel(${u.id})">${u.active===false?"Activate":"Deactivate"}</button>`}</td></tr>`).join("")}</tbody></table></div>`;
+    }
+    function isMinistryUser(u){return ["ministry_super_admin","school_registration_officer","academic_records_officer","education_data_analyst","transfer_review_officer","ministry_admin"].includes(u.role);}
+    function roleLabel(role){return {"ministry_super_admin":"Ministry Super Administrator","school_registration_officer":"School Registration Officer","academic_records_officer":"Academic Records Officer","education_data_analyst":"Education Data Analyst","transfer_review_officer":"Transfer Review Officer","ministry_admin":"Ministry Super Administrator"}[role]||role.replace(/_/g," ");}
+    function addMinistryPersonnel(form){
+      if(!isSuper()){notify("Authorization denied: personnel account creation is restricted.");return;}
+      const email=form.email.value.trim().toLowerCase();if(db.users.some(u=>u.email.toLowerCase()===email)){notify("That email already belongs to an account.");return;}
+      db.users.push({id:nextId(db.users),name:form.name.value.trim(),email,role:form.role.value,schoolId:null,active:false,lastLogin:"Never",invitation:{status:"Pending Setup",expires:new Date(Date.now()+48*60*60*1000).toISOString(),token:randomVerificationId().replace(/[^A-Z0-9]/g,"")}});
+      db.personnelAudit.unshift({action:"PERSONNEL_INVITED",email,role:roleLabel(form.role.value),by:user.name,time:new Date().toISOString()});
+      save();notify("Personnel invitation preview created. Email delivery is not configured.");
+    }
+    function togglePersonnel(id){if(!isSuper()){notify("Authorization denied.");return;}const u=db.users.find(x=>x.id===id);if(!u||u.id===1)return;u.active=u.active===false;db.personnelAudit.unshift({action:u.active?"PERSONNEL_ACTIVATED":"PERSONNEL_DEACTIVATED",email:u.email,role:roleLabel(u.role),by:user.name,time:new Date().toISOString()});save();render();}
+    function renderAudit(){
+      if(!isSuper()){notify("Authorization denied: audit logs are restricted to the Ministry Super Administrator.");return '<div class="card panel">Access restricted.</div>';}
+      const rows=[
+        ...(db.schoolAudit||[]).map(a=>({...a,type:"School"})),
+        ...(db.personnelAudit||[]).map(a=>({...a,type:"Personnel"})),
+        ...(db.verificationAudit||[]).map(a=>({...a,type:"Verification"}))
+      ];
+      return `<div class="toolbar"><div><h2 class="section-title">Audit Logs</h2><span class="muted">Governance and administrative actions</span></div></div><div class="card table-wrap"><table><thead><tr><th>Time</th><th>Type</th><th>Action</th><th>Details</th><th>Actor</th></tr></thead><tbody>${rows.sort((a,b)=>String(b.time||"").localeCompare(String(a.time||""))).map(a=>`<tr><td>${esc(a.time||"")}</td><td>${esc(a.type)}</td><td>${esc(a.action||a.status||"")}</td><td>${esc(a.code||a.email||a.verificationId||a.reason||"")}</td><td>${esc(a.by||a.actor||"System")}</td></tr>`).join("")||'<tr><td colspan="5">No audit entries.</td></tr>'}</tbody></table></div>`;
+    }
+    function renderSettings(){
+      if(user.role==="school_admin"){
+        const s=db.schools.find(x=>x.id===user.schoolId);return `<div class="card panel"><h2 class="section-title">School Settings</h2><div class="muted">School: ${esc(s?.name||"")}</div><div class="muted">Account: ${esc(user.name)} • ${esc(user.email)}</div><div class="muted">Official registration identifiers are locked for School Administrators.</div></div>`;
+      }
+      if(!isMinistry())return '<div class="card panel">Settings unavailable for this role.</div>';
+      return `<div class="card panel"><h2 class="section-title">Ministry Settings</h2><div class="muted">Public verification base: ${esc(PUBLIC_BASE||"Current application origin")}</div><div class="muted">Email delivery: <strong>Not configured</strong></div><div class="muted">School registration: ${canRegisterSchool()?"Authorized Ministry roles":"Restricted"}</div><div class="muted">Storage mode: Local browser prototype only</div></div>`;
+    }
+    function renderTeachers(){
+      if(!["school_admin","teacher"].includes(user.role)){return '<div class="card panel">Access restricted.</div>';}
+      const list=db.users.filter(u=>u.role==="teacher"&&(!user.schoolId||u.schoolId===user.schoolId));
+      return `<div class="toolbar"><div><h2 class="section-title">Teachers</h2><span class="muted">Assigned school personnel</span></div></div><div class="card table-wrap"><table><thead><tr><th>Teacher</th><th>Email</th><th>School</th><th>Status</th></tr></thead><tbody>${list.map(t=>`<tr><td><strong>${esc(t.name)}</strong></td><td>${esc(t.email)}</td><td>${esc(schoolName(t.schoolId))}</td><td>${badge(t.active===false?"Inactive":"Active")}</td></tr>`).join("")||'<tr><td colspan="4">No assigned teachers.</td></tr>'}</tbody></table></div>`;
+    }
+    function renderInvitationSetup(){
+      const match=(location.hash||"").match(/^#setup-invitation\/([^&]+)/),token=match?decodeURIComponent(match[1]):"";
+      const school=db.schools.find(s=>s.invitation?.token===token&&s.invitation.status==="Pending Setup");
+      const person=db.users.find(u=>u.invitation?.token===token&&u.invitation.status==="Pending Setup");
+      if(!school&&!person)      return `<div class="auth-page"><div class="auth-card"><div class="badge red">Invalid or expired invitation</div><h1 style="color:#102B55">LEARNIS Account Setup</h1><p class="muted">This setup link is missing, revoked, expired, or already used.</p><button class="btn" onclick="location.hash='';location.reload()">Return</button></div></div>`;
+      const name=school?school.name:"LEARNIS Ministry";
+      return `<div class="auth-page"><div class="auth-card"><div class="brand-name" style="color:var(--navy);margin-bottom:12px">LEARNIS</div><div class="badge amber">Development setup preview</div><h1 style="color:#102B55">Activate Account</h1><p class="muted">${esc(name)}</p><form class="form-grid" onsubmit="event.preventDefault();completeInvitationSetup(this,'${esc(token)}')"><div class="field full">Account name<input name="name" value="${esc(school?.invitation?.email?school.invitation.email.split("@")[0]:person?.name||"")}" required></div><div class="field full">Password<input name="pass" type="password" minlength="8" required></div><div class="field full">Confirm password<input name="confirm" type="password" minlength="8" required></div><button type="submit" class="btn primary full" style="grid-column:1/-1">Activate Account</button></form></div></div>`;
+    }
+    function completeInvitationSetup(form,token){
+      if(form.pass.value!==form.confirm.value){notify("Passwords do not match.");return;}
+      const school=db.schools.find(s=>s.invitation?.token===token&&s.invitation.status==="Pending Setup");
+      if(school){
+        if(new Date(school.invitation.expires).getTime()<Date.now()){school.invitation.status="Expired";save();notify("This invitation has expired.");render();return;}
+        const email=school.invitation.email||"";
+        const existing=db.users.find(u=>u.email.toLowerCase()===email.toLowerCase());
+        if(existing){existing.pass=form.pass.value;existing.name=form.name.value.trim();existing.active=true;existing.schoolId=school.id;}
+        else db.users.push({id:nextId(db.users),name:form.name.value.trim(),email,pass:form.pass.value,role:"school_admin",schoolId:school.id,active:true,lastLogin:"Never"});
+        school.invitation={status:"Activated",email,expires:"",token:""};
+        db.schoolAudit.unshift({action:"SCHOOL_ADMIN_ACTIVATED",schoolId:school.id,code:school.code,by:form.name.value.trim(),time:new Date().toISOString()});
+        save();location.hash="";notify("School administrator account activated.");
+        render();return;
+      }
+      const person=db.users.find(u=>u.invitation?.token===token&&u.invitation.status==="Pending Setup");
+      if(person){
+        if(new Date(person.invitation.expires).getTime()<Date.now()){person.invitation.status="Expired";save();notify("This invitation has expired.");render();return;}
+        person.pass=form.pass.value;person.name=form.name.value.trim();person.active=true;person.invitation={status:"Activated",expires:"",token:""};db.personnelAudit.unshift({action:"PERSONNEL_ACTIVATED",email:person.email,role:roleLabel(person.role),by:person.name,time:new Date().toISOString()});save();location.hash="";notify("Ministry personnel account activated.");render();
+      }
+    }
+    function initReportQRCodes(){
+      if(typeof QRCode==="undefined")return;
+      const base=PUBLIC_BASE||location.href.split("#")[0].replace(/[^/]*$/,"");
+      document.querySelectorAll(".report-qr").forEach(el=>{
+        const id=el.dataset.id;
+        new QRCode(el,{text:`${base.replace(/\/$/,"")}/index.html#/verify-record/${encodeURIComponent(id)}`,width:140,height:140,colorDark:"#102B55",colorLight:"#FFFFFF"});
+      });
+    }
+
+    function renderPublicVerification(){
+      const match=(location.hash||"").match(/^#(?:verify=|verify-record\/)([^&]+)/),id=match?decodeURIComponent(match[1]):"";
+      return `<div class="auth-page"><div class="auth-card verification-box" style="width:min(680px,100%)"><div class="brand-name" style="color:var(--navy);margin-bottom:12px">LEARNIS</div><div class="badge amber">Fictional demo registry • QR does not prove authenticity</div><h1 style="color:#102B55">Public Academic Record Verification</h1><form onsubmit="event.preventDefault();showVerification(document.getElementById('publicVerifyInput').value)" style="margin:16px 0"><div class="field">Verification ID<input id="publicVerifyInput" value="${esc(id)}" placeholder="LEARNIS-2026-XXXXXXXX"></div><button type="submit" class="btn primary" style="margin-top:8px">Verify record</button></form><div id="verificationResult"></div><button class="btn small" onclick="location.hash='';location.reload()">Return to application</button></div></div>`;
+    }
+
+    function render(){
+      const root=document.getElementById("app");
+      if((location.hash||"").startsWith("#setup-invitation/")&&!user){root.innerHTML=renderInvitationSetup();return;}
+      if((location.hash||"").match(/^#(?:verify=|verify-record\/)/)&&!user){root.innerHTML=renderPublicVerification();setTimeout(()=>{const match=(location.hash||"").match(/^#(?:verify=|verify-record\/)([^&]+)/);showVerification(match?decodeURIComponent(match[1]):"");},30);return;}
+      if(!user){destroyCharts();root.innerHTML=renderAuth();return;}
+      let nav;
+      if(isMinistry()){
+        nav=[["dashboard","Overview","layout-dashboard"]];
+        if(canRegisterSchool())nav.push(["schools","School Management","building-2"]);
+        if(isSuper())nav.push(["personnel","Ministry Personnel","users-round"]);
+        if(["ministry_super_admin","academic_records_officer","ministry_admin"].includes(user.role)){nav.push(["records","Academic Records","notebook-tabs"],["verification","Record Verification","badge-check"]);}
+        if(["ministry_super_admin","transfer_review_officer","ministry_admin"].includes(user.role))nav.push(["transfers","Student Transfers","arrow-right-left"]);
+        if(["ministry_super_admin","education_data_analyst","ministry_admin"].includes(user.role))nav.push(["ai","Education Analytics","chart-no-axes-combined"]);
+        nav.push(["reports","Reports","file-chart-column"]);
+        if(isSuper())nav.push(["audit","Audit Logs","clipboard-list"],["settings","Settings","settings"]);
+      }else if(user.role==="school_admin"){
+        nav=[["dashboard","Overview","layout-dashboard"],["schools","My School","building-2"],["students","Students","graduation-cap"],["teachers","Teachers","contact-round"],["records","Academic Records","notebook-tabs"],["transfers","Student Transfers","arrow-right-left"],["reports","Reports","file-chart-column"],["settings","School Settings","settings"]];
+      }else{
+        nav=[["dashboard","Overview","layout-dashboard"],["students","My Students","graduation-cap"],["records","Academic Records","notebook-tabs"],["ai","Academic Performance","chart-no-axes-combined"],["reports","Reports","file-chart-column"]];
+      }
+      let view;
+      if(tab==="dashboard")view=renderDashboard();
+      else if(tab==="schools")view=renderSchools();
+      else if(tab==="subjects")view=renderSubjects();
+      else if(tab==="students")view=renderStudents();
+      else if(tab==="profiles")view=renderProfiles();
+      else if(tab==="records")view=renderRecords();
+      else if(tab==="verification")view=renderVerification();
+      else if(tab==="transfers")view=renderTransfers();
+      else if(tab==="ai")view=renderAI();
+      else if(tab==="reports")view=renderReports();
+      else if(tab==="school_profile")view=renderSchoolProfile();
+      else if(tab==="personnel")view=renderPersonnel();
+      else if(tab==="audit")view=renderAudit();
+      else if(tab==="settings")view=renderSettings();
+      else if(tab==="teachers")view=renderTeachers();
+      else view=renderDashboard();
+      destroyCharts();
+      root.innerHTML=`<div class="demo-bar">PROTOTYPE ONLY — Fictional data. Not an official Ministry of Education system.</div><div class="app-shell"><aside class="sidebar" id="sidebar"><div class="brand"><div class="brand-mark">L</div><div><div class="brand-name">LEARNIS</div><div class="brand-sub">Liberia Education and Academic Records Network Information System<br>Connecting Schools. Strengthening Education.</div></div></div><nav class="nav" aria-label="Main navigation">${nav.map(([id,label,icon])=>`<button type="button" class="${tab===id||(tab==="profiles"&&id==="students")||(tab==="school_profile"&&id==="schools")?"active":""}" aria-current="${tab===id?"page":"false"}" onclick="tab='${id}';document.getElementById('sidebar').classList.remove('open');render()"><i data-lucide="${icon}" aria-hidden="true"></i><span>${esc(label)}</span></button>`).join("")}</nav><div class="sidebar-user"><strong>${esc(user.name)}</strong><div>${user.role.replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase())}</div></div></aside><main class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:8px"><button class="mobile-menu btn small" aria-label="Open navigation menu" aria-controls="sidebar" aria-expanded="false" onclick="const side=document.getElementById('sidebar');side.classList.toggle('open');this.setAttribute('aria-expanded',side.classList.contains('open'))"><i data-lucide="menu" aria-hidden="true"></i><span style="margin-left:5px">Menu</span></button><h1>${tab==="profiles"?"Student Profile":tab==="school_profile"?"School Profile":nav.find(n=>n[0]===(tab==="profiles"?"students":tab))?.[1]||"LEARNIS"}</h1></div><div class="top-actions"><button class="btn small" onclick="tab='verification';render()">Verify ID</button><button class="btn small danger" onclick="user=null;location.hash='';render()">Sign Out</button></div></header><div class="content">${view}</div></main></div>${toast?`<div class="toast">${esc(toast)}</div>`:""}`;
+      if(tab==="dashboard")setTimeout(initDashboardCharts,30);
+      if(tab==="ai")setTimeout(initAICharts,30);
+      setTimeout(()=>{if(globalThis.lucide?.createIcons)globalThis.lucide.createIcons({attrs:{"aria-hidden":"true"}});},20);
+      if(tab==="reports")setTimeout(initReportQRCodes,30);
+      if(tab==="verification"){const match=(location.hash||"").match(/^#(?:verify=|verify-record\/)([^&]+)/);if(match)setTimeout(()=>showVerification(decodeURIComponent(match[1])),30);}
+    }
+
+    window.addEventListener("hashchange",()=>render());
+    render();
+  </script>
+</body>
+</html>
