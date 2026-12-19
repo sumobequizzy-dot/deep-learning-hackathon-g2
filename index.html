@@ -3,9 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LEARNIS — Liberia Education and Academic Records Network Information System</title>
+  <title>LEARNIS Liberia Education and Academic Records Network Information System</title>
   <meta name="theme-color" content="#102B55">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23102B55'/%3E%3Cpath d='M18 14h10v27h19v9H18z' fill='white'/%3E%3Cpath d='M40 14h10v10H40z' fill='%23C62835'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/png" href="assets/learnis-logo-icon.png">
+  <link rel="apple-touch-icon" href="assets/learnis-logo-icon.png">
+  <meta name="learnis-demo-mode" content="false">
+  <meta name="learnis-public-base" content="">
   <meta name="lsars-public-base" content="">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
@@ -21,10 +24,9 @@
     .demo-bar { background:#fff1f2; color:var(--navy); border-bottom:1px solid #f5c5ca; text-align:center; font-size:12px; font-weight:700; padding:7px 12px; }
     .app-shell { min-height:100vh; display:grid; grid-template-columns:232px 1fr; }
     .sidebar { background:var(--navy); color:white; padding:20px 14px; display:flex; flex-direction:column; position:sticky; top:0; height:100vh; }
-    .brand { display:flex; align-items:center; gap:10px; padding:4px 8px 22px; border-bottom:1px solid rgba(255,255,255,.12); }
-    .brand-mark { width:38px; height:38px; border:2px solid var(--ruby); border-radius:7px; display:grid; place-items:center; font-weight:800; }
-    .brand-name { font-weight:800; letter-spacing:.4px; }
-    .brand-sub { font-size:9px; color:#d5e0ee; margin-top:3px; line-height:1.35; }
+    .brand { display:flex; align-items:center; padding:4px 8px 18px; border-bottom:1px solid rgba(255,255,255,.12); }
+    .brand-logo-shell { width:100%; padding:5px 7px; border-radius:5px; background:#fff; }
+    .sidebar-logo { display:block; width:100%; height:auto; }
     .nav { display:flex; flex-direction:column; gap:3px; margin-top:18px; }
     .nav button { width:100%; border:0; background:transparent; color:#dce7f5; text-align:left; padding:9px 10px; border-radius:6px; font-size:12px; display:flex; align-items:center; gap:9px; overflow:hidden; }
     .nav button span { min-width:0; overflow-wrap:anywhere; }
@@ -106,6 +108,67 @@
     .ai-config { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; align-items:end; }
     .auth-page { min-height:100vh; background:var(--navy); display:grid; place-items:center; padding:20px; }
     .auth-card { width:min(430px,100%); background:white; border-radius:12px; padding:26px; box-shadow:0 18px 50px rgba(0,0,0,.2); }
+    .login-page { width:min(96%,1500px); height:calc(100vh - 48px); height:calc(100svh - 48px); margin:24px auto; display:grid; grid-template-columns:minmax(0,45fr) minmax(0,55fr); gap:18px; background:transparent; overflow:visible; }
+    .auth-form-panel { min-width:0; min-height:0; height:100%; display:flex; align-items:center; justify-content:center; padding:clamp(14px,2vh,22px) clamp(20px,3vw,42px); overflow-y:auto; border:1px solid var(--line); border-radius:9px; background:#fff; }
+    .auth-inner { width:min(100%,440px); margin-top:auto; margin-bottom:auto; }
+    .auth-brand { display:block; margin-bottom:12px; }
+    .auth-logo { display:block; width:min(100%,324px); max-height:108px; height:auto; object-fit:contain; object-position:left center; }
+    .auth-demo-note { display:inline-flex; align-items:center; gap:7px; margin-bottom:10px; color:var(--muted); font-size:11px; font-weight:600; }
+    .auth-demo-note::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--ruby); }
+    .auth-heading { margin:0; color:var(--navy); font-size:32px; line-height:1.2; letter-spacing:-.5px; }
+    .auth-support { margin:7px 0 15px; color:var(--muted); font-size:14px; line-height:1.45; }
+    .login-form { display:grid; gap:10px; }
+    .login-field { display:flex; flex-direction:column; gap:7px; color:var(--text); font-size:13px; font-weight:700; }
+    .login-field input { width:100%; min-height:44px; padding:10px 13px; border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--text); font-size:14px; }
+    .login-field input::placeholder { color:#94a3b8; }
+    .login-field input:focus { outline:2px solid rgba(49,94,145,.2); border-color:var(--navy-2); }
+    .password-wrap { position:relative; }
+    .password-wrap input { padding-right:48px; }
+    .password-toggle { position:absolute; top:50%; right:7px; transform:translateY(-50%); width:36px; height:36px; display:grid; place-items:center; border:0; border-radius:5px; background:transparent; color:var(--muted); }
+    .password-toggle:hover { background:#f3f5f8; color:var(--navy); }
+    .password-toggle:focus-visible { outline:3px solid rgba(198,40,53,.35); outline-offset:1px; }
+    .password-toggle svg { width:19px; height:19px; }
+    .login-submit { width:100%; min-height:44px; margin-top:1px; border:1px solid var(--navy); border-radius:6px; background:var(--navy); color:#fff; font-size:14px; font-weight:700; }
+    .login-submit:hover:not(:disabled) { background:#0b2142; }
+    .login-submit:disabled { cursor:wait; opacity:.82; }
+    .login-message { margin:0; padding:10px 12px; border:1px solid #f1c7cb; border-left:3px solid var(--ruby); border-radius:5px; background:#fff7f7; color:#8f1d29; font-size:12px; line-height:1.45; }
+    .quick-demo { margin-top:11px; padding-top:10px; border-top:1px solid var(--line); }
+    .quick-demo h2 { margin:0; color:var(--navy); font-size:13px; font-weight:800; }
+    .quick-demo p { margin:3px 0 7px; color:var(--muted); font-size:11px; line-height:1.35; }
+    .quick-demo-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; }
+    .quick-demo-button { min-width:0; min-height:35px; display:flex; align-items:center; gap:7px; padding:5px 7px; border:1px solid var(--line); border-radius:5px; background:#fff; color:var(--text); text-align:left; font-size:10.5px; font-weight:700; line-height:1.2; transition:background-color .12s,border-color .12s; }
+    .quick-demo-button:hover { border-color:var(--navy-2); background:#f7f9fc; }
+    .quick-demo-button.selected { border-color:var(--navy); background:#f1f5f9; box-shadow:inset 3px 0 var(--ruby); }
+    .quick-demo-button svg { width:16px; height:16px; flex:0 0 16px; color:var(--navy-2); }
+    .quick-demo-button.selected svg { color:var(--ruby); }
+    .login-security { display:flex; align-items:center; gap:8px; margin-top:12px; color:var(--muted); font-size:11px; font-weight:600; }
+    .login-security svg { width:16px; height:16px; color:var(--navy-2); flex:0 0 16px; }
+    .auth-campus { position:relative; min-width:0; min-height:0; height:100%; display:flex; align-items:flex-end; padding:clamp(24px,4vw,56px); overflow:hidden; border-radius:9px; background:var(--navy); color:#fff; }
+    .campus-image,.campus-overlay { position:absolute; inset:0; width:100%; height:100%; }
+    .campus-image { object-fit:cover; object-position:center 52%; }
+    .campus-overlay { background:rgba(16,43,85,.38); }
+    .campus-message { position:relative; z-index:1; max-width:570px; }
+    .campus-message h2 { margin:0; color:#fff; font-size:clamp(26px,3.2vw,42px); line-height:1.14; letter-spacing:-.5px; }
+    .campus-message p { margin:12px 0 22px; color:rgba(255,255,255,.9); font-size:14px; line-height:1.55; }
+    .campus-highlights { display:flex; flex-wrap:wrap; gap:8px 18px; color:#fff; font-size:11px; font-weight:700; }
+    .campus-highlights span { display:inline-flex; align-items:center; gap:7px; }
+    .campus-highlights span::before { content:""; width:5px; height:5px; border-radius:50%; background:#fff; }
+    @media(max-width:900px) {
+      .login-page { width:calc(100% - 32px); height:calc(100vh - 32px); height:calc(100svh - 32px); margin:16px auto; grid-template-columns:minmax(0,48fr) minmax(0,52fr); gap:12px; }
+      .auth-form-panel { padding:14px 18px; }
+      .auth-campus { padding:24px; }
+      .auth-brand { margin-bottom:15px; }
+    }
+    @media(max-width:640px) {
+      .login-page { display:block; width:calc(100% - 20px); height:auto; min-height:0; margin:12px auto; overflow:visible; }
+      .auth-form-panel { width:100%; height:auto; min-height:0; padding:22px 18px; align-items:center; overflow:visible; }
+      .auth-inner { width:min(100%,420px); }
+      .auth-brand { margin-bottom:12px; }
+      .auth-logo { width:min(100%,300px); max-height:100px; }
+      .auth-heading { font-size:29px; }
+      .auth-support { margin-bottom:13px; font-size:13px; }
+      .auth-campus { display:none; }
+    }
     .tabs { display:flex; background:#edf1f6; border-radius:7px; padding:3px; margin:18px 0; }
     .tabs button { flex:1; border:0; background:transparent; padding:8px; border-radius:5px; font-weight:700; }.tabs button.active { background:white; color:var(--navy); }
     .toast { position:fixed; right:20px; bottom:20px; background:var(--navy); color:white; border-left:4px solid var(--ruby); border-radius:7px; padding:12px 15px; box-shadow:0 8px 30px rgba(16,43,85,.16); font-size:12px; z-index:20; }
@@ -113,6 +176,9 @@
     button:focus-visible { outline:3px solid rgba(198,40,53,.35); outline-offset:2px; }
     .verification-box { max-width:720px; margin:20px auto; }
     .print-brand { display:none; }
+    .print-logo { display:block; width:min(100%,420px); max-height:140px; height:auto; object-fit:contain; object-position:left center; }
+    .account-logo { display:block; width:min(100%,190px); height:auto; margin:0 0 12px; }
+    .verification-logo { display:block; width:min(100%,380px); height:auto; margin:0 auto 14px; }
     #qr { display:grid; place-items:center; min-height:180px; }
     .mobile-menu { display:none; }
     @media print {
@@ -146,16 +212,36 @@
   <script>
     const COUNTIES=["Bomi","Bong","Gbarpolu","Grand Bassa","Grand Cape Mount","Grand Gedeh","Grand Kru","Lofa","Margibi","Maryland","Montserrado","Nimba","River Cess","River Gee","Sinoe"];
     const KEY="lsars_v2_demo";
-    const PUBLIC_BASE=document.querySelector('meta[name="lsars-public-base"]')?.content?.trim()||"";
+    const LEGACY_VERIFICATION_PREFIX="LSARS";
+    const DEMO_MODE=location.protocol==="file:"||["localhost","127.0.0.1"].includes(location.hostname)||document.querySelector('meta[name="learnis-demo-mode"]')?.content?.trim().toLowerCase()==="true";
+    const DEMO_ACCOUNT_PROFILES=[
+      {userId:1,role:"ministry_super_admin",name:"Ministry of Liberia",icon:"ministry"},
+      {userId:2,role:"school_admin",name:"School Administrator",icon:"school"},
+      {userId:3,role:"teacher",name:"Teacher",icon:"teacher"},
+      {userId:19,role:"school_registration_officer",name:"School Registration Officer",icon:"registration"},
+      {userId:20,role:"academic_records_officer",name:"Academic Records Officer",icon:"records"},
+      {userId:21,role:"education_data_analyst",name:"Education Data Analyst",icon:"analytics"},
+      {userId:22,role:"transfer_review_officer",name:"Transfer Review Officer",icon:"transfer"}
+    ];
+    const PUBLIC_BASE=document.querySelector('meta[name="learnis-public-base"]')?.content?.trim()||document.querySelector('meta[name="lsars-public-base"]')?.content?.trim()||"";
+    const LEGACY_DEMO_ACCOUNTS={
+      "ministry.demo@lsars.lr":{email:"ministry.demo@learnis.lr",password:"LearnisDemo2026!",legacyPassword:"LsarsDemo2026!"},
+      "registration.demo@lsars.lr":{email:"registration.demo@learnis.lr"},
+      "records.demo@lsars.lr":{email:"records.demo@learnis.lr"},
+      "analyst.demo@lsars.lr":{email:"analyst.demo@learnis.lr"},
+      "transfer.demo@lsars.lr":{email:"transfer.demo@learnis.lr"},
+      "admin.monrovia@lsars.lr":{email:"admin.monrovia@learnis.lr"},
+      "teacher.demo@lsars.lr":{email:"teacher.demo@learnis.lr"}
+    };
     const INITIAL_DB={
       users:[
-        {id:1,email:"ministry.demo@lsars.lr",pass:"LsarsDemo2026!",name:"Hon. Comfort Tarpeh",role:"ministry_super_admin",schoolId:null,active:true,lastLogin:"2026-12-18"},
-        {id:19,email:"registration.demo@lsars.lr",pass:"RegistrationDemo2026!",name:"A. B. Roberts",role:"school_registration_officer",schoolId:null,active:true,lastLogin:"2026-12-17"},
-        {id:20,email:"records.demo@lsars.lr",pass:"RecordsDemo2026!",name:"S. G. Williams",role:"academic_records_officer",schoolId:null,active:true,lastLogin:"2026-12-16"},
-        {id:21,email:"analyst.demo@lsars.lr",pass:"AnalystDemo2026!",name:"L. M. Dennis",role:"education_data_analyst",schoolId:null,active:true,lastLogin:"2026-12-15"},
-        {id:22,email:"transfer.demo@lsars.lr",pass:"TransferDemo2026!",name:"J. T. Barclay",role:"transfer_review_officer",schoolId:null,active:true,lastLogin:"2026-12-14"},
-        {id:2,email:"admin.monrovia@lsars.lr",pass:"SchoolDemo2026!",name:"Principal Varney Sackor",role:"school_admin",schoolId:1},
-        {id:3,email:"teacher.demo@lsars.lr",pass:"TeacherDemo2026!",name:"Mr. Kortu Flomo",role:"teacher",schoolId:1}
+        {id:1,email:"ministry.demo@learnis.lr",pass:"LearnisDemo2026!",name:"Hon. Comfort Tarpeh",role:"ministry_super_admin",schoolId:null,active:true,lastLogin:"2026-12-18"},
+        {id:19,email:"registration.demo@learnis.lr",pass:"RegistrationDemo2026!",name:"A. B. Roberts",role:"school_registration_officer",schoolId:null,active:true,lastLogin:"2026-12-17"},
+        {id:20,email:"records.demo@learnis.lr",pass:"RecordsDemo2026!",name:"S. G. Williams",role:"academic_records_officer",schoolId:null,active:true,lastLogin:"2026-12-16"},
+        {id:21,email:"analyst.demo@learnis.lr",pass:"AnalystDemo2026!",name:"L. M. Dennis",role:"education_data_analyst",schoolId:null,active:true,lastLogin:"2026-12-15"},
+        {id:22,email:"transfer.demo@learnis.lr",pass:"TransferDemo2026!",name:"J. T. Barclay",role:"transfer_review_officer",schoolId:null,active:true,lastLogin:"2026-12-14"},
+        {id:2,email:"admin.monrovia@learnis.lr",pass:"SchoolDemo2026!",name:"Principal Varney Sackor",role:"school_admin",schoolId:1},
+        {id:3,email:"teacher.demo@learnis.lr",pass:"TeacherDemo2026!",name:"Mr. Kortu Flomo",role:"teacher",schoolId:1}
       ],
       schools:[
         {id:1,code:"SCH-MON-001",name:"Monrovia Central Demo High",county:"Montserrado",district:"Greater Monrovia",type:"Public",active:true},
@@ -232,15 +318,18 @@
     db.records=(db.records||[]).map(r=>({...r,semester:r.semester||"Semester 1",issueDate:r.issueDate||"2026-06-01",revokeReason:r.revokeReason||""}));
     db.transfers=(db.transfers||[]).map(t=>({...t,created:t.created||"2026-06-01",reviewed:t.reviewed||"",note:t.note||""}));
     db.activities=db.activities||INITIAL_DB.activities;
-    db.activities=db.activities.map(a=>({...a,text:String(a.text||"").replace(/^Academic record (?:LSARS|LEARNIS)-[A-Z0-9-]+ verified$/i,"Academic record verification completed")}));
-    db.aiChat=(db.aiChat||[]).map(m=>({...m,text:String(m.text||"").replace(/LSARS AI Assistant/gi,"LEARNIS demo assistant")}));
+    db.activities=db.activities.map(a=>({...a}));
     db.verificationAudit=db.verificationAudit||[];
     db.schoolAudit=db.schoolAudit||[];
     db.promotionRequirements={minimumAverage:70,minimumSubjects:3,minimumSubjectScore:50,...(db.promotionRequirements||{})};
     db.personnelAudit=db.personnelAudit||[];
     db.schools=(db.schools||[]).map((s,i)=>({...s,active:s.active!==false,contact:s.contact||"",administrativeInfo:s.administrativeInfo||"",registrationId:s.registrationId||`LR-SCH-${String(s.id).padStart(5,"0")}`,registrationDate:s.registrationDate||`2026-01-${String(i+1).padStart(2,"0")}`,invitation:s.invitation||{status:"Activated",email:"",expires:"",token:""}}));
-    db.users=(db.users||[]).map(u=>u.role==="ministry_admin"?({...u,role:"ministry_super_admin",active:u.active!==false}):({...u,active:u.active!==false,lastLogin:u.lastLogin||"Never"}));
-    let user=null,tab="dashboard",authMode="login",toast="",selectedStudent=null,recordRows=[{subject:"Mathematics",score:75},{subject:"English Language",score:75}],profileId=null,schoolProfileId=null,schoolProfileTab="overview";
+    db.users=(db.users||[]).map(u=>{
+      const migration=LEGACY_DEMO_ACCOUNTS[String(u.email||"").toLowerCase()];
+      const migrated=migration?{...u,email:migration.email,pass:migration.legacyPassword&&u.pass===migration.legacyPassword?migration.password:u.pass}:u;
+      return migrated.role==="ministry_admin"?({...migrated,role:"ministry_super_admin",active:migrated.active!==false}):({...migrated,active:migrated.active!==false,lastLogin:migrated.lastLogin||"Never"});
+    });
+    let user=null,tab="dashboard",authMode="login",toast="",authBusy=false,selectedDemoAccountId=null,selectedStudent=null,recordRows=[{subject:"Mathematics",score:75},{subject:"English Language",score:75}],profileId=null,schoolProfileId=null,schoolProfileTab="overview";
     let schoolSearch="",editingSchoolId=null;
     let aiGenderDimension="county",aiLastRefresh=new Date().toLocaleTimeString();
     let dashboardFilters={year:"All",semester:"All",county:"All",district:"All",school:"All"};
@@ -250,6 +339,27 @@
     function nextId(a){return a.length?Math.max(...a.map(x=>x.id))+1:1;}
     function schoolName(id){return db.schools.find(s=>s.id===Number(id))?.name||"Unassigned";}
     function studentById(id){return db.students.find(s=>s.id===Number(id));}
+    function isLegacyVerificationId(id){return String(id||"").toUpperCase().startsWith(`${LEGACY_VERIFICATION_PREFIX}-`);}
+    function displayVerificationId(id){
+      const raw=String(id||"").trim(),match=raw.match(new RegExp(`^${LEGACY_VERIFICATION_PREFIX}-(\\d{4})-([A-Z0-9]+)$`,"i"));
+      if(!match)return raw;
+      const suffix=match[2].toUpperCase(),alias=`LEARNIS-${match[1]}-${suffix}`;
+      const collides=db.records.some(r=>r.verificationId&&String(r.verificationId).toUpperCase()===alias.toUpperCase()&&String(r.verificationId).toUpperCase()!==raw.toUpperCase());
+      return collides?`LEARNIS-${match[1]}-LEGACY-${suffix}`:alias;
+    }
+    function displayLegacyReferences(value){
+      const pattern=new RegExp(`${LEGACY_VERIFICATION_PREFIX}-(\\d{4})-([A-Z0-9]+)`,"gi");
+      return String(value??"")
+        .replace(pattern,(_,year,suffix)=>displayVerificationId(`${LEGACY_VERIFICATION_PREFIX}-${year}-${suffix}`))
+        .replace(/\bLSARS\b/gi,"LEARNIS")
+        .replace(/[\w.+-]+@lsars\.lr/gi,email=>LEGACY_DEMO_ACCOUNTS[email.toLowerCase()]?.email||email)
+        .replace(/LsarsDemo2026!/g,"LearnisDemo2026!");
+    }
+    function findVerificationRecord(id){
+      const query=String(id||"").trim().toUpperCase();
+      return db.records.find(r=>r.verificationId&&String(r.verificationId).trim().toUpperCase()===query)
+        ||db.records.find(r=>r.verificationId&&displayVerificationId(r.verificationId).toUpperCase()===query);
+    }
     function notify(m){toast=m;render();setTimeout(()=>{toast="";render();},3000);}
     function badge(s){const k=["Verified","VERIFIED","Approved","APPROVED","ACTIVATED","ACTIVE"].includes(s)?["green"]:["Pending Verification","Pending Review","PENDING"].includes(s)?["amber"]:["Rejected","REJECTED","Revoked","REVOKED","INVALID","SUSPENDED"].includes(s)?["red"]:["gray"];return `<span class="badge ${k[0]}">${esc(s)}</span>`;}
     function canManageSchool(schoolId){return user?.role==="ministry_admin"||(user?.role==="school_admin"&&(!schoolId||user.schoolId===schoolId));}
@@ -263,18 +373,58 @@
     }
     function randomVerificationId(){
       if(globalThis.crypto?.getRandomValues){
-        let id;
-        do{
-          const bytes=new Uint8Array(8);globalThis.crypto.getRandomValues(bytes);
-          const token=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("").toUpperCase();
-          id=`LEARNIS-${new Date().getFullYear()}-${token}`;
-        }while(db?.records?.some(record=>record.verificationId===id));
-        return id;
+        const bytes=new Uint8Array(8);globalThis.crypto.getRandomValues(bytes);
+        const token=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("").toUpperCase();
+        return `LEARNIS-${new Date().getFullYear()}-${token}`;
       }
       return `LEARNIS-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2,10).toUpperCase()}`;
     }
 
-    function handleLogin(form){const e=form.email.value.trim().toLowerCase(),p=form.pass.value,f=db.users.find(u=>u.email.toLowerCase()===e&&u.pass===p&&u.active!==false);if(!f){notify("Account not found or account is inactive.");return;}f.lastLogin=new Date().toISOString().slice(0,10);save();user=f;tab="dashboard";render();}
+    async function handleLogin(form){
+      if(authBusy)return;
+      authBusy=true;
+      const submit=form.querySelector('button[type="submit"]');
+      submit.disabled=true;submit.textContent="Signing in...";form.setAttribute("aria-busy","true");
+      await new Promise(resolve=>setTimeout(resolve,80));
+      const e=form.email.value.trim().toLowerCase(),p=form.pass.value,f=db.users.find(u=>u.email.toLowerCase()===e&&u.pass===p&&u.active!==false&&(DEMO_MODE||!DEMO_ACCOUNT_PROFILES.some(profile=>profile.userId===u.id)));
+      if(!f){
+        authBusy=false;submit.disabled=false;submit.textContent="Sign In";form.removeAttribute("aria-busy");
+        const message=document.getElementById("loginMessage");
+        message.textContent="We couldn't sign you in. Check your email and password, or contact your administrator if the account is inactive.";
+        message.classList.remove("hidden");return;
+      }
+      f.lastLogin=new Date().toISOString().slice(0,10);save();user=f;tab="dashboard";authBusy=false;render();notify(`Welcome back, ${f.name}.`);
+    }
+    function toggleLoginPassword(button){
+      const input=document.getElementById("loginPassword"),show=input.type==="password";
+      input.type=show?"text":"password";button.setAttribute("aria-label",show?"Hide password":"Show password");button.setAttribute("aria-pressed",String(show));
+    }
+    function demoAccountIcon(icon){
+      const paths={
+        ministry:'<path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 10h.01M15 10h.01"/>',
+        school:'<path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-8h6v8M9 9h.01M15 9h.01"/>',
+        teacher:'<path d="M3 5h18v12H3zM12 17v4M8 21h8M8 9h8M8 12h5"/>',
+        registration:'<path d="M8 3h8l4 4v14H4V3zM8 11h8M8 15h8M8 7h3"/>',
+        records:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5zM4 16h16M8 7h8M8 11h8"/>',
+        analytics:'<path d="M3 3v18h18M8 16v-5M13 16V7M18 16v-9"/>',
+        transfer:'<path d="M4 7h15l-3-3M20 17H5l3 3M19 7l-3 3M5 17l3-3"/>'
+      };
+      return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[icon]||paths.school}</svg>`;
+    }
+    function clearDemoSelection(){
+      selectedDemoAccountId=null;
+      document.querySelectorAll(".quick-demo-button").forEach(button=>{button.classList.remove("selected");button.setAttribute("aria-pressed","false");});
+    }
+    function selectDemoAccount(id,button){
+      if(!DEMO_MODE)return;
+      const profile=DEMO_ACCOUNT_PROFILES.find(entry=>entry.userId===Number(id)),account=db.users.find(entry=>entry.id===Number(id)&&entry.role===profile?.role&&entry.active!==false);
+      if(!profile||!account)return;
+      document.getElementById("loginEmail").value=account.email;
+      document.getElementById("loginPassword").value=account.pass;
+      document.getElementById("loginMessage").classList.add("hidden");
+      document.querySelectorAll(".quick-demo-button").forEach(entry=>{const selected=entry===button;entry.classList.toggle("selected",selected);entry.setAttribute("aria-pressed",String(selected));});
+      selectedDemoAccountId=account.id;
+    }
     function registerSchool(form){
       if(!canRegisterSchool()){notify("Authorization denied: only the Ministry Super Administrator or School Registration Officer may register schools.");return;}
       const code=form.code.value.trim().toUpperCase();
@@ -436,7 +586,39 @@
     }
 
     function renderAuth(){
-      return `<div class="auth-page"><div class="auth-card"><div style="display:flex;align-items:center;gap:12px;margin-bottom:16px"><div class="brand-mark" style="background:var(--navy);color:white">L</div><div><strong style="display:block;color:var(--navy);font-size:20px;letter-spacing:.5px">LEARNIS</strong><span class="muted">Connecting Schools. Strengthening Education.</span></div></div><div class="badge amber">Fictional demonstration • Authorized accounts only</div><h1 style="color:#102B55;margin:14px 0 4px">Sign In</h1><p class="muted">Liberia Education and Academic Records Network Information System</p><form class="form-grid" onsubmit="event.preventDefault();handleLogin(this)"><div class="field full">Email<input name="email" type="email" value="ministry.demo@lsars.lr" required></div><div class="field full">Password<input name="pass" type="password" value="LsarsDemo2026!" required></div><button type="submit" class="btn primary full" style="grid-column:1/-1">Sign In</button></form><div class="muted" style="margin-top:14px"><strong>Controlled development accounts</strong><br>Super Administrator: ministry.demo@lsars.lr / LsarsDemo2026!<br>School Registration: registration.demo@lsars.lr / RegistrationDemo2026!<br>School Admin: admin.monrovia@lsars.lr / SchoolDemo2026!<br>Teacher: teacher.demo@lsars.lr / TeacherDemo2026!</div></div></div>`;
+      const demoButtons=DEMO_ACCOUNT_PROFILES.map(profile=>{
+        const account=db.users.find(entry=>entry.id===profile.userId&&entry.role===profile.role&&entry.active!==false);
+        if(!account)return "";
+        const accountName=profile.role==="school_admin"?`School Administrator — ${schoolName(account.schoolId)}`:profile.role==="teacher"?`Teacher — ${schoolName(account.schoolId)}`:profile.name;
+        const selected=selectedDemoAccountId===account.id;
+        return `<button type="button" class="quick-demo-button${selected?" selected":""}" aria-pressed="${selected}" onclick="selectDemoAccount(${account.id},this)">${demoAccountIcon(profile.icon)}<span>${esc(accountName)}</span></button>`;
+      }).join("");
+      const quickDemo=DEMO_MODE&&demoButtons?`<section class="quick-demo" aria-labelledby="quickDemoTitle"><h2 id="quickDemoTitle">Quick Demo Access</h2><p>Select an account to automatically fill in the login details.</p><div class="quick-demo-grid">${demoButtons}</div></section>`:"";
+      return `<div class="login-page">
+        <section class="auth-form-panel" aria-label="LEARNIS sign in">
+          <div class="auth-inner">
+            <div class="auth-brand"><img class="auth-logo" src="assets/learnis-logo-full.png" alt="LEARNIS — Liberia Education and Academic Records Network Information System. Connecting Schools. Strengthening Education."></div>
+            ${DEMO_MODE?`<div class="auth-demo-note">Authorized account access • Demonstration environment</div>`:""}
+            <h1 class="auth-heading">Welcome Back</h1>
+            <p class="auth-support">Sign in to access your LEARNIS account.</p>
+            <form class="login-form" onsubmit="event.preventDefault();handleLogin(this)">
+              <label class="login-field" for="loginEmail">Email Address<input id="loginEmail" name="email" type="email" value="" placeholder="Enter your email address" autocomplete="username" oninput="clearDemoSelection()" required></label>
+              <label class="login-field" for="loginPassword">Password
+                <span class="password-wrap"><input id="loginPassword" name="pass" type="password" value="" placeholder="Enter your password" autocomplete="current-password" oninput="clearDemoSelection()" required><button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" onclick="toggleLoginPassword(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg></button></span>
+              </label>
+              <div id="loginMessage" class="login-message hidden" role="alert" aria-live="polite"></div>
+              <button type="submit" class="login-submit">Sign In</button>
+            </form>
+            ${quickDemo}
+            <div class="login-security"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 1 1 8 0v3"></path></svg>Secure Access for Authorized Users</div>
+          </div>
+        </section>
+        <aside class="auth-campus" aria-label="LEARNIS campus">
+          <img class="campus-image" src="assets/learnis_school_campus_login_image.png" alt="">
+          <div class="campus-overlay" aria-hidden="true"></div>
+          <div class="campus-message"><h2>Building a Brighter Future Through Education</h2><p>Connecting Liberia's schools with trusted academic information and insight.</p><div class="campus-highlights"><span>Connected Schools</span><span>Trusted Academic Records</span><span>Better Education Insights</span></div></div>
+        </aside>
+      </div>`;
     }
 
     function stat(icon,title,value,desc){return `<div class="card stat"><div class="stat-head"><span>${esc(title)}</span><span class="stat-icon">${esc(icon)}</span></div><div class="stat-value">${esc(value)}</div><div class="stat-desc">${esc(desc)}</div></div>`;}
@@ -460,7 +642,7 @@
         <div class="card panel"><div class="panel-head"><span class="panel-title">School performance comparison</span></div><div class="chart-wrap"><canvas id="compareChart"></canvas></div></div>
         <div class="card panel"><div class="panel-head"><span class="panel-title">Student promotion status</span></div><div class="chart-wrap"><canvas id="promoChart"></canvas></div></div>
       </div>`;
-      html+=`<div class="grid-2 section" style="margin-top:12px"><div class="card panel"><div class="panel-head"><span class="panel-title">Recent system activities</span></div><div>${(db.activities||[]).slice(0,5).map(a=>`<div style="padding:8px 0;border-bottom:1px solid #edf1f5"><strong>${esc(a.text)}</strong><div class="muted">${esc(a.time)}</div></div>`).join("")}</div></div>
+      html+=`<div class="grid-2 section" style="margin-top:12px"><div class="card panel"><div class="panel-head"><span class="panel-title">Recent system activities</span></div><div>${(db.activities||[]).slice(0,5).map(a=>`<div style="padding:8px 0;border-bottom:1px solid #edf1f5"><strong>${esc(displayLegacyReferences(a.text))}</strong><div class="muted">${esc(a.time)}</div></div>`).join("")}</div></div>
       <div class="card panel"><div class="panel-head"><span class="panel-title">Pending review queue</span></div><div>${recs.filter(r=>r.status==="Pending Verification").slice(0,5).map(r=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #edf1f5"><span><strong>${esc(studentById(r.studentId)?.name||"Student")}</strong><div class="muted">${esc(r.schoolName)} • ${esc(r.grade)}</div></span>${badge(r.status)}</div>`).join("")||'<span class="muted">No pending record verifications.</span>'}</div></div></div>`;
       return html;
     }
@@ -522,7 +704,7 @@
       }else if(schoolProfileTab==="transfers"){
         body=`<div class="card table-wrap"><table><thead><tr><th>Student</th><th>Route</th><th>Status</th></tr></thead><tbody>${transfers.map(t=>`<tr><td>${esc(studentById(t.studentId)?.name||"Student")}</td><td>${esc(schoolName(t.fromSchoolId))} → ${esc(schoolName(t.toSchoolId))}</td><td>${badge(t.status)}</td></tr>`).join("")||'<tr><td colspan="3">No transfers.</td></tr>'}</tbody></table></div>`;
       }else{
-        body=`<div class="card panel">${(db.schoolAudit||[]).filter(a=>a.schoolId===s.id).concat((db.activities||[]).map((a,i)=>({time:a.time,action:a.text,schoolId:null})).filter(a=>a.schoolId===s.id)).map(a=>`<div style="padding:8px 0;border-bottom:1px solid #edf1f5"><strong>${esc(a.action||a.text)}</strong><div class="muted">${esc(a.time||a.by||"")}</div></div>`).join("")||'<span class="muted">No school activity has been recorded.</span>'}</div>`;
+        body=`<div class="card panel">${(db.schoolAudit||[]).filter(a=>a.schoolId===s.id).concat((db.activities||[]).map((a,i)=>({time:a.time,action:a.text,schoolId:null})).filter(a=>a.schoolId===s.id)).map(a=>`<div style="padding:8px 0;border-bottom:1px solid #edf1f5"><strong>${esc(displayLegacyReferences(a.action||a.text))}</strong><div class="muted">${esc(a.time||a.by||"")}</div></div>`).join("")||'<span class="muted">No school activity has been recorded.</span>'}</div>`;
       }
       return `<button class="btn small" onclick="tab='schools';render()">Back to School Management</button><div class="card panel section" style="margin-top:12px"><div class="profile-header"><div class="avatar">${esc(s.name.split(" ").map(x=>x[0]).slice(0,2).join(""))}</div><div><h2 style="margin:0;color:#102B55">${esc(s.name)}</h2><div class="muted">${esc(s.registrationId)} • ${esc(s.type)} • ${esc(s.county)}</div>${badge(s.active?"Active":"Inactive")}</div></div></div><div class="tabs" style="background:white;border:1px solid var(--line);overflow-x:auto">${tabs.map(([id,label])=>`<button type="button" class="${schoolProfileTab===id?"active":""}" onclick="schoolProfileTab='${id}';render()">${label}</button>`).join("")}</div><div style="margin-top:12px">${body}</div>`;
     }
@@ -553,36 +735,44 @@
       let list=db.records.filter(r=>{const s=studentById(r.studentId);return s&&(isMinistry()||s.schoolId===user.schoolId);});
       return `<div class="toolbar"><div><h2 class="section-title">Academic records</h2><span class="muted">Submit, review, verify, reject, or revoke records</span></div></div>
       ${user.role==="school_admin"?`<div class="card panel section"><h3 class="section-title">Create academic record</h3><form onsubmit="event.preventDefault();addRecord(this)"><div class="form-grid"><div class="field">Student<select name="studentId">${db.students.filter(s=>s.schoolId===user.schoolId).map(s=>`<option value="${s.id}">${esc(s.code)} — ${esc(s.name)}</option>`).join("")}</select></div><div class="field">Academic year<input name="year" value="2025/2026" required></div><div class="field">Semester<select name="semester"><option>Semester 1</option><option>Semester 2</option></select></div><div class="field">Grade<input name="grade" value="Grade 10" required></div></div><div style="margin-top:12px"><div class="toolbar"><strong>Subject scores</strong><button type="button" class="btn small" onclick="recordRows.push({subject:'Mathematics',score:75});render()">Add subject</button></div>${recordRows.map((r,i)=>`<div class="score-row"><select onchange="updateDraft(${i},'subject',this.value);">${db.subjects.map(s=>`<option ${r.subject===s.name?"selected":""}>${esc(s.name)}</option>`).join("")}</select><input type="number" min="0" max="100" value="${esc(r.score)}" oninput="updateDraft(${i},'score',this.value)"><button type="button" class="btn danger small" onclick="removeDraftRow(${i})">X</button></div>`).join("")}<div class="muted">Calculated average: <strong>${calcDraft().toFixed(1)}%</strong></div></div><button class="btn primary" style="margin-top:12px">Submit for verification</button></form></div>`:""}
-      <div class="card table-wrap"><table><thead><tr><th>Student</th><th>Year / Grade</th><th>Subjects and average</th><th>Status</th><th>Administrative action</th></tr></thead><tbody>${list.map(r=>{const s=studentById(r.studentId);const chips=r.scores.map(x=>`<span class="badge gray" style="margin:2px">${esc(x.subject)} ${esc(x.score)}%</span>`).join("");return `<tr><td><strong>${esc(s?.name||"Student")}</strong><div class="muted">${esc(s?.code||"")}</div><div class="muted">${esc(r.schoolName)}</div></td><td>${esc(r.year)}<div class="muted">${esc(r.semester)} • ${esc(r.grade)}</div></td><td>${chips}<div><strong>${esc(Number(r.score).toFixed(1))}% average</strong></div></td><td>${badge(r.status)}${r.verificationId?`<div class="muted">${esc(r.verificationId)}</div>`:""}${r.revokeReason?`<div class="muted">${esc(r.revokeReason)}</div>`:""}</td><td>${r.status==="Verified"?`<button class="btn small" onclick="tab='verification';render();setTimeout(()=>showQR('${esc(r.verificationId)}'),30)">Generate QR Code</button><br>`:""}${user.role==="teacher"?"No administrative action":r.status==="Pending Verification"?`<button class="btn small success" onclick="verifyRecord(${r.id},'Approved')">Approve</button> <button class="btn small danger" onclick="verifyRecord(${r.id},'Rejected',prompt('Reason for rejection')||'Record rejected')">Reject</button>`:r.status==="Verified"?`<button class="btn small danger" onclick="verifyRecord(${r.id},'Revoked',prompt('Reason for revocation')||'Record revoked')">Revoke</button>`:"No action available"}</td></tr>`;}).join("")}</tbody></table></div>`;
+      <div class="card table-wrap"><table><thead><tr><th>Student</th><th>Year / Grade</th><th>Subjects and average</th><th>Status</th><th>Administrative action</th></tr></thead><tbody>${list.map(r=>{const s=studentById(r.studentId);const chips=r.scores.map(x=>`<span class="badge gray" style="margin:2px">${esc(x.subject)} ${esc(x.score)}%</span>`).join("");return `<tr><td><strong>${esc(s?.name||"Student")}</strong><div class="muted">${esc(s?.code||"")}</div><div class="muted">${esc(r.schoolName)}</div></td><td>${esc(r.year)}<div class="muted">${esc(r.semester)} • ${esc(r.grade)}</div></td><td>${chips}<div><strong>${esc(Number(r.score).toFixed(1))}% average</strong></div></td><td>${badge(r.status)}${r.verificationId?`<div class="muted">LEARNIS verification reference: ${esc(displayVerificationId(r.verificationId))}</div>`:""}${r.revokeReason?`<div class="muted">${esc(displayLegacyReferences(r.revokeReason))}</div>`:""}</td><td>${r.status==="Verified"?`<button class="btn small" onclick="tab='verification';render();setTimeout(()=>showQR('${esc(r.verificationId)}'),30)">Generate QR Code</button><br>`:""}${user.role==="teacher"?"No administrative action":r.status==="Pending Verification"?`<button class="btn small success" onclick="verifyRecord(${r.id},'Approved')">Approve</button> <button class="btn small danger" onclick="verifyRecord(${r.id},'Rejected',prompt('Reason for rejection')||'Record rejected')">Reject</button>`:r.status==="Verified"?`<button class="btn small danger" onclick="verifyRecord(${r.id},'Revoked',prompt('Reason for revocation')||'Record revoked')">Revoke</button>`:"No action available"}</td></tr>`;}).join("")}</tbody></table></div>`;
     }
 
+    function verificationIdFromHash(){
+      const match=(location.hash||"").match(/^#\/?(?:verify=|verify-record\/)([^&]+)/);
+      return match?decodeURIComponent(match[1]):"";
+    }
     function renderVerification(){
-      const match=(location.hash||"").match(/^#(?:verify=|verify-record\/)([^&]+)/),hashId=match?decodeURIComponent(match[1]):"";
+      const hashId=displayVerificationId(verificationIdFromHash());
       return `<div class="toolbar"><div><h2 class="section-title">Record verification registry</h2><span class="muted">Centralized prototype verification and QR issuance</span></div></div>
       <div class="grid-2"><div class="card panel"><h3 class="section-title">Verify Academic Record</h3><form onsubmit="event.preventDefault();showVerification(document.getElementById('verifyInput').value)" class="form-grid"><div class="field full">Verification ID<input id="verifyInput" value="${esc(hashId)}" placeholder="LEARNIS-2026-XXXXXXXX"></div><div class="field full"><button type="submit" class="btn primary">Verify record</button></div></form><div id="verificationResult" class="section" style="margin-top:12px"></div></div>
-      <div class="card panel"><h3 class="section-title">Approved record QR codes</h3><div class="table-wrap"><table><thead><tr><th>Record</th><th>Status</th><th>Action</th></tr></thead><tbody>${db.records.filter(r=>r.status==="Verified").map(r=>`<tr><td><strong>${esc(r.verificationId)}</strong><div class="muted">${esc(studentById(r.studentId)?.name||"Student")} • ${esc(r.year)}</div></td><td>${badge(r.status)}</td><td><button class="btn small" onclick="showQR('${esc(r.verificationId)}')">Generate QR Code</button></td></tr>`).join("")}</tbody></table></div></div></div>
-      <div class="card panel section" style="margin-top:12px"><h3 class="section-title">Verification audit history</h3><div class="table-wrap"><table><thead><tr><th>Time</th><th>Action</th><th>Record</th><th>Authorized by</th></tr></thead><tbody>${db.verificationAudit.slice(0,20).map(a=>`<tr><td>${esc(a.time)}</td><td>${badge(a.action)}</td><td>${esc(a.verificationId||"No verification ID")}${a.reason?`<div class="muted">${esc(a.reason)}</div>`:""}</td><td>${esc(a.by)}</td></tr>`).join("")||'<tr><td colspan="4">No verification actions recorded.</td></tr>'}</tbody></table></div></div>
-      <div id="qrModal" class="hidden card panel verification-box"><div class="toolbar"><strong>LEARNIS Academic Record QR</strong><button class="btn small" onclick="this.parentElement.parentElement.classList.add('hidden')">Close</button></div><div id="qr"></div><div id="qrReference" style="text-align:center;margin:8px 0"></div><div id="qrVerificationLink" class="muted" style="text-align:center;overflow-wrap:anywhere;margin-bottom:10px"></div><div style="text-align:center"><button class="btn primary small" onclick="downloadQRCode()">Download QR PNG</button></div><p class="muted" style="text-align:center">QR is a prototype shortcut. It does not by itself prove institutional authenticity.</p></div>`;
+      <div class="card panel"><h3 class="section-title">Approved record QR codes</h3><div class="table-wrap"><table><thead><tr><th>Record</th><th>Status</th><th>Action</th></tr></thead><tbody>${db.records.filter(r=>r.status==="Verified").map(r=>`<tr><td><strong>${esc(displayVerificationId(r.verificationId))}</strong><div class="muted">${esc(studentById(r.studentId)?.name||"Student")} • ${esc(r.year)}</div></td><td>${badge(r.status)}</td><td><button class="btn small" onclick="showQR('${esc(r.verificationId)}')">Generate QR Code</button></td></tr>`).join("")}</tbody></table></div></div></div>
+      <div class="card panel section" style="margin-top:12px"><h3 class="section-title">Verification audit history</h3><div class="table-wrap"><table><thead><tr><th>Time</th><th>Action</th><th>Record</th><th>Authorized by</th></tr></thead><tbody>${db.verificationAudit.slice(0,20).map(a=>`<tr><td>${esc(a.time)}</td><td>${badge(a.action)}</td><td>${esc(displayVerificationId(a.verificationId)||"No verification ID")}${a.reason?`<div class="muted">${esc(displayLegacyReferences(a.reason))}</div>`:""}</td><td>${esc(a.by)}</td></tr>`).join("")||'<tr><td colspan="4">No verification actions recorded.</td></tr>'}</tbody></table></div></div>
+      <div id="qrModal" class="hidden card panel verification-box"><div class="toolbar"><strong>LEARNIS Verification QR</strong><button class="btn small" onclick="this.parentElement.parentElement.classList.add('hidden')">Close</button></div><div id="qr"></div><div style="text-align:center"><div class="muted" id="qrReferenceLabel">Verification reference</div><strong id="qrReference" aria-live="polite"></strong><div class="muted" id="qrReferenceNote"></div><button class="btn primary small" style="margin-top:8px" onclick="downloadQRCode()">Download QR PNG</button></div><p class="muted" style="text-align:center">The QR opens the LEARNIS verification page using this exact reference. It does not by itself prove institutional authenticity.</p></div>`;
     }
     function showVerification(id){
-      const r=db.records.find(x=>x.verificationId&&x.verificationId.toLowerCase()===String(id).trim().toLowerCase()),el=document.getElementById("verificationResult");if(!el)return;
+      const r=findVerificationRecord(id),el=document.getElementById("verificationResult");if(!el)return;
       if(!r){el.innerHTML=`${badge("INVALID")}<p class="muted">This verification ID does not match an active registry record.</p>`;return;}
       const s=studentById(r.studentId);
       const publicStatus=r.status==="Verified"?"VERIFIED":r.status==="Pending Verification"?"PENDING":r.status==="Rejected"?"REJECTED":r.status==="Revoked"?"REVOKED":"INVALID";
       const limitedName=s?.name?`${s.name.split(" ").slice(0,-1).join(" ")} ${s.name.split(" ").at(-1)?.[0]||""}.`.trim():"Limited identity unavailable";
-      el.innerHTML=`${badge(publicStatus)}<div style="margin-top:10px"><strong>${esc(r.verificationId)}</strong><div class="muted">Student: ${esc(limitedName)}</div><div class="muted">Issuing school: ${esc(r.schoolName)}</div><div class="muted">Academic year: ${esc(r.year)} • Grade: ${esc(r.grade)}</div><div class="muted">Record issue date: ${esc(r.issueDate)}</div>${r.status==="Revoked"?`<div class="muted">Revocation reason: ${esc(r.revokeReason||"Not specified")}</div>`:""}${r.status==="Rejected"?`<div class="muted">Rejection reason: ${esc(r.revokeReason||"Not specified")}</div>`:""}</div><p class="muted">This fictional centralized registry demonstrates the prototype workflow. It is not institutional proof of authenticity.</p>`;
+      el.innerHTML=`${badge(publicStatus)}<div style="margin-top:10px"><div class="muted">LEARNIS verification reference</div><strong>${esc(displayVerificationId(r.verificationId))}</strong><div class="muted">Student: ${esc(limitedName)}</div><div class="muted">Issuing school: ${esc(r.schoolName)}</div><div class="muted">Academic year: ${esc(r.year)} • Grade: ${esc(r.grade)}</div><div class="muted">Record issue date: ${esc(r.issueDate)}</div>${r.status==="Revoked"?`<div class="muted">Revocation reason: ${esc(displayLegacyReferences(r.revokeReason||"Not specified"))}</div>`:""}${r.status==="Rejected"?`<div class="muted">Rejection reason: ${esc(displayLegacyReferences(r.revokeReason||"Not specified"))}</div>`:""}</div><p class="muted">This fictional centralized registry demonstrates the prototype workflow. It is not institutional proof of authenticity.</p>`;
     }
     function showQR(id){
       const modal=document.getElementById("qrModal"),box=document.getElementById("qr");if(!modal||!box)return;box.innerHTML="";modal.classList.remove("hidden");
-      const base=PUBLIC_BASE||location.href.split("#")[0].replace(/[^/]*$/,"");
-      const url=`${base.replace(/\/$/,"")}/index.html#/verify-record/${encodeURIComponent(id)}`;
-      const reference=document.getElementById("qrReference"),link=document.getElementById("qrVerificationLink");
-      if(reference)reference.textContent=`Verification ID: ${id}`;
-      if(link){link.replaceChildren();const anchor=document.createElement("a");anchor.href=url;anchor.textContent=url;anchor.target="_blank";anchor.rel="noopener noreferrer";link.appendChild(anchor);}
+      const originalReference=String(id||"").trim(),reference=displayVerificationId(originalReference),referenceLabel=document.getElementById("qrReferenceLabel"),referenceText=document.getElementById("qrReference"),referenceNote=document.getElementById("qrReferenceNote");
+      if(referenceText)referenceText.textContent=reference;
+      if(referenceLabel)referenceLabel.textContent="LEARNIS verification reference";
+      if(referenceNote)referenceNote.textContent=isLegacyVerificationId(originalReference)?"Existing issued links and stored references remain valid.":"";
+      const url=verificationUrl(reference);
       if(typeof QRCode!=="undefined"){
         new QRCode(box,{text:url,width:180,height:180,colorDark:"#102B55",colorLight:"#FFFFFF"});
-        box.dataset.url=url;box.dataset.id=id;
+        box.dataset.url=url;box.dataset.id=reference;
       }else box.innerHTML=`<div class="muted">QR library unavailable. Verification URL:<br>${esc(url)}</div>`;
+    }
+    function verificationUrl(id){
+      const base=PUBLIC_BASE||location.href.split("#")[0].replace(/[^/]*$/,"");
+      return `${base.replace(/\/$/,"")}/index.html#/verify-record/${encodeURIComponent(displayVerificationId(id))}`;
     }
     function downloadQRCode(){
       const box=document.getElementById("qr");if(!box)return;
@@ -824,7 +1014,7 @@
       </div>
       <div class="card panel section" style="margin-top:12px"><div class="toolbar"><div><h3 class="section-title" style="margin-bottom:2px">Ask LEARNIS AI</h3><span class="muted">Local demo analysis • responses cite calculated indicators and disclose limited data</span></div><span class="badge amber">No live AI connected</span></div>
         <div class="ai-question-prompts"><button class="btn small" onclick="runAiPrompt('Which counties have the highest enrollment?')">Highest enrollment</button><button class="btn small" onclick="runAiPrompt('Which subjects need the most academic attention?')">Subject attention</button><button class="btn small" onclick="runAiPrompt('Which schools are improving academically?')">School trends</button><button class="btn small" onclick="runAiPrompt('How many students may need additional academic support?')">Support flags</button><button class="btn small" onclick="runAiPrompt('Which schools have incomplete academic records?')">Incomplete records</button><button class="btn small" onclick="runAiPrompt('How has student enrollment changed between academic years?')">Enrollment trends</button></div>
-        <div class="ai-chat" aria-live="polite">${visibleAiChat().slice(-12).map(m=>`<div class="message ${m.sender==="user"?"user":"ai"}">${esc(m.text)}</div>`).join("")}</div><form style="display:flex;gap:8px;margin-top:10px" onsubmit="event.preventDefault();runAiPrompt(document.getElementById('aiQuestion').value)"><input id="aiQuestion" name="q" class="search" style="flex:1" required placeholder="Ask about data you are authorized to view"><button type="submit" class="btn primary">Ask</button></form>
+        <div class="ai-chat" aria-live="polite">${visibleAiChat().slice(-12).map(m=>`<div class="message ${m.sender==="user"?"user":"ai"}">${esc(displayLegacyReferences(m.text))}</div>`).join("")}</div><form style="display:flex;gap:8px;margin-top:10px" onsubmit="event.preventDefault();runAiPrompt(document.getElementById('aiQuestion').value)"><input id="aiQuestion" name="q" class="search" style="flex:1" required placeholder="Ask about data you are authorized to view"><button type="submit" class="btn primary">Ask</button></form>
       </div>`;
     }
     function setAiGenderDimension(value){if(["county","district","school","grade","year"].includes(value)){aiGenderDimension=value;render();}}
@@ -844,17 +1034,17 @@
 
     function renderReports(){
       const rs=filteredRecords(),studs=filteredStudents();
-      return `<div class="print-brand"><strong>LEARNIS</strong><div>Liberia Education and Academic Records Network Information System</div><div>Connecting Schools. Strengthening Education.</div></div><div class="toolbar"><div><h2 class="section-title">Reports and exports</h2><span class="muted">Exports respect the dashboard filters</span></div><div><button class="btn" onclick="exportCSV('students')">Export students CSV</button> <button class="btn" onclick="exportCSV('records')">Export records CSV</button> <button class="btn primary" onclick="window.print()">Print / PDF report</button></div></div>
+      return `<div class="print-brand"><img class="print-logo" src="assets/learnis-logo-full.png" alt="LEARNIS — Liberia Education and Academic Records Network Information System. Connecting Schools. Strengthening Education."></div><div class="toolbar"><div><h2 class="section-title">Reports and exports</h2><span class="muted">Exports respect the dashboard filters</span></div><div><button class="btn" onclick="exportCSV('students')">Export students CSV</button> <button class="btn" onclick="exportCSV('records')">Export records CSV</button> <button class="btn primary" onclick="window.print()">Print / PDF report</button></div></div>
       ${filtersMarkup()}<div class="grid-2"><div class="card panel"><h3 class="section-title">Student enrollment report</h3><div class="muted">${studs.length} students • ${new Set(studs.map(s=>s.county)).size} counties represented</div><table style="margin-top:12px"><thead><tr><th>County</th><th>Students</th></tr></thead><tbody>${COUNTIES.map(c=>[c,studs.filter(s=>s.county===c).length]).filter(x=>x[1]).map(x=>`<tr><td>${esc(x[0])}</td><td>${x[1]}</td></tr>`).join("")||'<tr><td colspan="2">No matching students</td></tr>'}</tbody></table></div>
       <div class="card panel"><h3 class="section-title">Academic performance report</h3><div class="muted">${rs.length} records • ${rs.length? (rs.reduce((a,r)=>a+Number(r.score),0)/rs.length).toFixed(1):"0.0"}% average</div><table style="margin-top:12px"><thead><tr><th>Subject</th><th>Average</th></tr></thead><tbody>${subjectAverages(rs).map(x=>`<tr><td>${esc(x[0])}</td><td>${x[1].toFixed(1)}%</td></tr>`).join("")||'<tr><td colspan="2">No matching records</td></tr>'}</tbody></table></div></div>
       <div class="card panel section" style="margin-top:12px"><h3 class="section-title">Transfer report</h3><table><thead><tr><th>Student</th><th>From</th><th>To</th><th>Status</th></tr></thead><tbody>${db.transfers.map(t=>`<tr><td>${esc(studentById(t.studentId)?.name||"Student")}</td><td>${esc(schoolName(t.fromSchoolId))}</td><td>${esc(schoolName(t.toSchoolId))}</td><td>${badge(t.status)}</td></tr>`).join("")}</tbody></table></div>
-      <div class="card panel section" style="margin-top:12px"><h3 class="section-title">Verified academic record QR codes</h3><div class="grid-3">${rs.filter(r=>r.status==="Verified"&&r.verificationId).map(r=>`<div class="card panel" style="min-height:220px;text-align:center"><strong>${esc(r.verificationId)}</strong><div class="muted">${esc(studentById(r.studentId)?.name||"Student")}</div><div class="report-qr" data-id="${esc(r.verificationId)}" style="margin:8px auto"></div></div>`).join("")||'<span class="muted">No verified records match the report filters.</span>'}</div></div>`;
+      <div class="card panel section" style="margin-top:12px"><h3 class="section-title">Verified academic record QR codes</h3><div class="grid-3">${rs.filter(r=>r.status==="Verified"&&r.verificationId).map(r=>`<div class="card panel" style="min-height:220px;text-align:center"><div class="muted">LEARNIS verification reference</div><strong>${esc(displayVerificationId(r.verificationId))}</strong><div class="muted">${esc(studentById(r.studentId)?.name||"Student")}</div><div class="report-qr" data-id="${esc(displayVerificationId(r.verificationId))}" style="margin:8px auto"></div></div>`).join("")||'<span class="muted">No verified records match the report filters.</span>'}</div></div>`;
     }
 
     function exportCSV(type){
       let rows;
       if(type==="students"){const list=filteredStudents();rows=[["Student ID","Name","Gender","County","School","Grade"],...list.map(s=>[s.code,s.name,s.gender,s.county,schoolName(s.schoolId),s.grade||""])];
-      }else{rows=[["Verification ID","Student","School","Year","Semester","Grade","Average","Status"],...filteredRecords().map(r=>[r.verificationId,studentById(r.studentId)?.name||"",r.schoolName,r.year,r.semester,r.grade,r.score,r.status])];}
+      }else{rows=[["Verification ID","Student","School","Year","Semester","Grade","Average","Status"],...filteredRecords().map(r=>[displayVerificationId(r.verificationId),studentById(r.studentId)?.name||"",r.schoolName,r.year,r.semester,r.grade,r.score,r.status])];}
       const csv=[["LEARNIS — Liberia Education and Academic Records Network Information System"],["Connecting Schools. Strengthening Education."],...rows].map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\n"),blob=new Blob([csv],{type:"text/csv"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`learnis-${type}-report.csv`;a.click();URL.revokeObjectURL(a.href);
     }
     function renderPersonnel(){
@@ -879,7 +1069,7 @@
         ...(db.personnelAudit||[]).map(a=>({...a,type:"Personnel"})),
         ...(db.verificationAudit||[]).map(a=>({...a,type:"Verification"}))
       ];
-      return `<div class="toolbar"><div><h2 class="section-title">Audit Logs</h2><span class="muted">Governance and administrative actions</span></div></div><div class="card table-wrap"><table><thead><tr><th>Time</th><th>Type</th><th>Action</th><th>Details</th><th>Actor</th></tr></thead><tbody>${rows.sort((a,b)=>String(b.time||"").localeCompare(String(a.time||""))).map(a=>`<tr><td>${esc(a.time||"")}</td><td>${esc(a.type)}</td><td>${esc(a.action||a.status||"")}</td><td>${esc(a.code||a.email||a.verificationId||a.reason||"")}</td><td>${esc(a.by||a.actor||"System")}</td></tr>`).join("")||'<tr><td colspan="5">No audit entries.</td></tr>'}</tbody></table></div>`;
+      return `<div class="toolbar"><div><h2 class="section-title">Audit Logs</h2><span class="muted">Governance and administrative actions</span></div></div><div class="card table-wrap"><table><thead><tr><th>Time</th><th>Type</th><th>Action</th><th>Details</th><th>Actor</th></tr></thead><tbody>${rows.sort((a,b)=>String(b.time||"").localeCompare(String(a.time||""))).map(a=>`<tr><td>${esc(a.time||"")}</td><td>${esc(a.type)}</td><td>${esc(a.action||a.status||"")}</td><td>${esc(displayLegacyReferences(a.code||a.email||displayVerificationId(a.verificationId)||a.reason||""))}</td><td>${esc(a.by||a.actor||"System")}</td></tr>`).join("")||'<tr><td colspan="5">No audit entries.</td></tr>'}</tbody></table></div>`;
     }
     function renderSettings(){
       if(user.role==="school_admin"){
@@ -897,9 +1087,9 @@
       const match=(location.hash||"").match(/^#setup-invitation\/([^&]+)/),token=match?decodeURIComponent(match[1]):"";
       const school=db.schools.find(s=>s.invitation?.token===token&&s.invitation.status==="Pending Setup");
       const person=db.users.find(u=>u.invitation?.token===token&&u.invitation.status==="Pending Setup");
-      if(!school&&!person)      return `<div class="auth-page"><div class="auth-card"><div class="badge red">Invalid or expired invitation</div><h1 style="color:#102B55">LEARNIS Account Setup</h1><p class="muted">This setup link is missing, revoked, expired, or already used.</p><button class="btn" onclick="location.hash='';location.reload()">Return</button></div></div>`;
+      if(!school&&!person)      return `<div class="auth-page"><div class="auth-card"><img class="account-logo" src="assets/learnis-logo-acronym.png" alt="LEARNIS"><div class="badge red">Invalid or expired invitation</div><h1 style="color:#102B55">LEARNIS Account Setup</h1><p class="muted">This setup link is missing, revoked, expired, or already used.</p><button class="btn" onclick="location.hash='';location.reload()">Return</button></div></div>`;
       const name=school?school.name:"LEARNIS Ministry";
-      return `<div class="auth-page"><div class="auth-card"><div class="brand-name" style="color:var(--navy);margin-bottom:12px">LEARNIS</div><div class="badge amber">Development setup preview</div><h1 style="color:#102B55">Activate Account</h1><p class="muted">${esc(name)}</p><form class="form-grid" onsubmit="event.preventDefault();completeInvitationSetup(this,'${esc(token)}')"><div class="field full">Account name<input name="name" value="${esc(school?.invitation?.email?school.invitation.email.split("@")[0]:person?.name||"")}" required></div><div class="field full">Password<input name="pass" type="password" minlength="8" required></div><div class="field full">Confirm password<input name="confirm" type="password" minlength="8" required></div><button type="submit" class="btn primary full" style="grid-column:1/-1">Activate Account</button></form></div></div>`;
+      return `<div class="auth-page"><div class="auth-card"><img class="account-logo" src="assets/learnis-logo-acronym.png" alt="LEARNIS"><div class="badge amber">Development setup preview</div><h1 style="color:#102B55">Activate Account</h1><p class="muted">${esc(name)}</p><form class="form-grid" onsubmit="event.preventDefault();completeInvitationSetup(this,'${esc(token)}')"><div class="field full">Account name<input name="name" value="${esc(school?.invitation?.email?school.invitation.email.split("@")[0]:person?.name||"")}" required></div><div class="field full">Password<input name="pass" type="password" minlength="8" required></div><div class="field full">Confirm password<input name="confirm" type="password" minlength="8" required></div><button type="submit" class="btn primary full" style="grid-column:1/-1">Activate Account</button></form></div></div>`;
     }
     function completeInvitationSetup(form,token){
       if(form.pass.value!==form.confirm.value){notify("Passwords do not match.");return;}
@@ -923,22 +1113,23 @@
     }
     function initReportQRCodes(){
       if(typeof QRCode==="undefined")return;
-      const base=PUBLIC_BASE||location.href.split("#")[0].replace(/[^/]*$/,"");
       document.querySelectorAll(".report-qr").forEach(el=>{
         const id=el.dataset.id;
-        new QRCode(el,{text:`${base.replace(/\/$/,"")}/index.html#/verify-record/${encodeURIComponent(id)}`,width:140,height:140,colorDark:"#102B55",colorLight:"#FFFFFF"});
+        const url=verificationUrl(id);
+        new QRCode(el,{text:url,width:140,height:140,colorDark:"#102B55",colorLight:"#FFFFFF"});
+        el.dataset.url=url;
       });
     }
 
     function renderPublicVerification(){
-      const match=(location.hash||"").match(/^#(?:verify=|verify-record\/)([^&]+)/),id=match?decodeURIComponent(match[1]):"";
-      return `<div class="auth-page"><div class="auth-card verification-box" style="width:min(680px,100%)"><div class="brand-name" style="color:var(--navy);margin-bottom:12px">LEARNIS</div><div class="badge amber">Fictional demo registry • QR does not prove authenticity</div><h1 style="color:#102B55">Public Academic Record Verification</h1><form onsubmit="event.preventDefault();showVerification(document.getElementById('publicVerifyInput').value)" style="margin:16px 0"><div class="field">Verification ID<input id="publicVerifyInput" value="${esc(id)}" placeholder="LEARNIS-2026-XXXXXXXX"></div><button type="submit" class="btn primary" style="margin-top:8px">Verify record</button></form><div id="verificationResult"></div><button class="btn small" onclick="location.hash='';location.reload()">Return to application</button></div></div>`;
+      const id=displayVerificationId(verificationIdFromHash());
+      return `<div class="auth-page"><div class="auth-card verification-box" style="width:min(680px,100%)"><img class="verification-logo" src="assets/learnis-logo-full.png" alt="LEARNIS — Liberia Education and Academic Records Network Information System. Connecting Schools. Strengthening Education."><div class="badge amber">Fictional demo registry • QR does not prove authenticity</div><h1 style="color:#102B55">Public Academic Record Verification</h1><form onsubmit="event.preventDefault();showVerification(document.getElementById('publicVerifyInput').value)" style="margin:16px 0"><div class="field">Verification ID<input id="publicVerifyInput" value="${esc(id)}" placeholder="LEARNIS-2026-XXXXXXXX"></div><button type="submit" class="btn primary" style="margin-top:8px">Verify record</button></form><div id="verificationResult"></div><button class="btn small" onclick="location.hash='';location.reload()">Return to application</button></div></div>`;
     }
 
     function render(){
       const root=document.getElementById("app");
       if((location.hash||"").startsWith("#setup-invitation/")&&!user){root.innerHTML=renderInvitationSetup();return;}
-      if((location.hash||"").match(/^#(?:verify=|verify-record\/)/)&&!user){root.innerHTML=renderPublicVerification();setTimeout(()=>{const match=(location.hash||"").match(/^#(?:verify=|verify-record\/)([^&]+)/);showVerification(match?decodeURIComponent(match[1]):"");},30);return;}
+      if(/^#\/?(?:verify=|verify-record\/)/.test(location.hash||"")&&!user){root.innerHTML=renderPublicVerification();setTimeout(()=>showVerification(verificationIdFromHash()),30);return;}
       if(!user){destroyCharts();root.innerHTML=renderAuth();return;}
       let nav;
       if(isMinistry()){
@@ -973,12 +1164,12 @@
       else if(tab==="teachers")view=renderTeachers();
       else view=renderDashboard();
       destroyCharts();
-      root.innerHTML=`<div class="demo-bar">PROTOTYPE ONLY — Fictional data. Not an official Ministry of Education system.</div><div class="app-shell"><aside class="sidebar" id="sidebar"><div class="brand"><div class="brand-mark">L</div><div><div class="brand-name">LEARNIS</div><div class="brand-sub">Liberia Education and Academic Records Network Information System<br>Connecting Schools. Strengthening Education.</div></div></div><nav class="nav" aria-label="Main navigation">${nav.map(([id,label,icon])=>`<button type="button" class="${tab===id||(tab==="profiles"&&id==="students")||(tab==="school_profile"&&id==="schools")?"active":""}" aria-current="${tab===id?"page":"false"}" onclick="tab='${id}';document.getElementById('sidebar').classList.remove('open');render()"><i data-lucide="${icon}" aria-hidden="true"></i><span>${esc(label)}</span></button>`).join("")}</nav><div class="sidebar-user"><strong>${esc(user.name)}</strong><div>${user.role.replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase())}</div></div></aside><main class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:8px"><button class="mobile-menu btn small" aria-label="Open navigation menu" aria-controls="sidebar" aria-expanded="false" onclick="const side=document.getElementById('sidebar');side.classList.toggle('open');this.setAttribute('aria-expanded',side.classList.contains('open'))"><i data-lucide="menu" aria-hidden="true"></i><span style="margin-left:5px">Menu</span></button><h1>${tab==="profiles"?"Student Profile":tab==="school_profile"?"School Profile":nav.find(n=>n[0]===(tab==="profiles"?"students":tab))?.[1]||"LEARNIS"}</h1></div><div class="top-actions"><button class="btn small" onclick="tab='verification';render()">Verify ID</button><button class="btn small danger" onclick="user=null;location.hash='';render()">Sign Out</button></div></header><div class="content">${view}</div></main></div>${toast?`<div class="toast">${esc(toast)}</div>`:""}`;
+      root.innerHTML=`<div class="demo-bar">PROTOTYPE ONLY — Fictional data. Not an official Ministry of Education system.</div><div class="app-shell"><aside class="sidebar" id="sidebar"><div class="brand"><div class="brand-logo-shell"><img class="sidebar-logo" src="assets/learnis-logo-acronym.png" alt="LEARNIS"></div></div><nav class="nav" aria-label="Main navigation">${nav.map(([id,label,icon])=>`<button type="button" class="${tab===id||(tab==="profiles"&&id==="students")||(tab==="school_profile"&&id==="schools")?"active":""}" aria-current="${tab===id?"page":"false"}" onclick="tab='${id}';document.getElementById('sidebar').classList.remove('open');render()"><i data-lucide="${icon}" aria-hidden="true"></i><span>${esc(label)}</span></button>`).join("")}</nav><div class="sidebar-user"><strong>${esc(user.name)}</strong><div>${user.role.replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase())}</div></div></aside><main class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:8px"><button class="mobile-menu btn small" aria-label="Open navigation menu" aria-controls="sidebar" aria-expanded="false" onclick="const side=document.getElementById('sidebar');side.classList.toggle('open');this.setAttribute('aria-expanded',side.classList.contains('open'))"><i data-lucide="menu" aria-hidden="true"></i><span style="margin-left:5px">Menu</span></button><h1>${tab==="profiles"?"Student Profile":tab==="school_profile"?"School Profile":nav.find(n=>n[0]===(tab==="profiles"?"students":tab))?.[1]||"LEARNIS"}</h1></div><div class="top-actions"><button class="btn small" onclick="tab='verification';render()">Verify ID</button><button class="btn small danger" onclick="user=null;location.hash='';render()">Sign Out</button></div></header><div class="content">${view}</div></main></div>${toast?`<div class="toast">${esc(toast)}</div>`:""}`;
       if(tab==="dashboard")setTimeout(initDashboardCharts,30);
       if(tab==="ai")setTimeout(initAICharts,30);
       setTimeout(()=>{if(globalThis.lucide?.createIcons)globalThis.lucide.createIcons({attrs:{"aria-hidden":"true"}});},20);
       if(tab==="reports")setTimeout(initReportQRCodes,30);
-      if(tab==="verification"){const match=(location.hash||"").match(/^#(?:verify=|verify-record\/)([^&]+)/);if(match)setTimeout(()=>showVerification(decodeURIComponent(match[1])),30);}
+      if(tab==="verification"&&verificationIdFromHash())setTimeout(()=>showVerification(verificationIdFromHash()),30);
     }
 
     window.addEventListener("hashchange",()=>render());
