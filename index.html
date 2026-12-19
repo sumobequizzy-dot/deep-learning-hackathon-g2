@@ -171,6 +171,19 @@
     }
     .tabs { display:flex; background:#edf1f6; border-radius:7px; padding:3px; margin:18px 0; }
     .tabs button { flex:1; border:0; background:transparent; padding:8px; border-radius:5px; font-weight:700; }.tabs button.active { background:white; color:var(--navy); }
+    .settings-layout { display:grid; grid-template-columns:220px minmax(0,1fr); gap:16px; align-items:start; }
+    .settings-nav { padding:8px; }
+    .settings-nav button { display:block; width:100%; margin:2px 0; padding:9px 10px; text-align:left; border:0; border-radius:6px; background:transparent; color:var(--text); font-size:12px; font-weight:700; }
+    .settings-nav button:hover,.settings-nav button.active { background:#edf3f9; color:var(--navy); }
+    .settings-main { min-width:0; }
+    .settings-section { padding:18px; }
+    .settings-search { width:100%; margin:0 0 8px; }
+    .governance-notice { padding:10px 12px; border-left:3px solid var(--ruby); border-radius:5px; background:#fff7f7; color:#7f2630; font-size:12px; line-height:1.5; }
+    .subject-details { margin:10px 0 0; padding:10px; border:1px solid var(--line); border-radius:7px; background:#fafbfd; }
+    .subject-details summary { color:var(--navy); cursor:pointer; font-size:12px; font-weight:700; }
+    .subject-actions { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+    .setting-label { display:flex; gap:8px; align-items:center; color:var(--text); font-size:12px; font-weight:600; }
+    .setting-label input[type="checkbox"] { width:16px; height:16px; }
     .toast { position:fixed; right:20px; bottom:20px; background:var(--navy); color:white; border-left:4px solid var(--ruby); border-radius:7px; padding:12px 15px; box-shadow:0 8px 30px rgba(16,43,85,.16); font-size:12px; z-index:20; }
     input:focus,select:focus,textarea:focus { outline:2px solid rgba(49,94,145,.25); border-color:var(--navy-2) !important; }
     button:focus-visible { outline:3px solid rgba(198,40,53,.35); outline-offset:2px; }
@@ -194,6 +207,7 @@
       .mobile-menu { display:inline-grid; }.topbar { padding:0 12px; }.topbar h1 { font-size:15px; }.content { padding:14px 12px 28px; }
       .filters { grid-template-columns:repeat(2,minmax(0,1fr)); }.grid-2,.grid-3,.form-grid,.ai-grid { grid-template-columns:1fr; }.field.full { grid-column:auto; }
       .chart-wrap { height:220px; }.score-row { grid-template-columns:1fr 90px 34px; }.table-wrap { overflow-x:auto; }table { min-width:650px; }
+      .settings-layout { grid-template-columns:1fr; }.settings-nav { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }.settings-nav button { min-height:40px; }
     }
     @media(max-width:480px) {
       .stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
@@ -211,11 +225,13 @@
   <div id="app"></div>
   <script>
     const COUNTIES=["Bomi","Bong","Gbarpolu","Grand Bassa","Grand Cape Mount","Grand Gedeh","Grand Kru","Lofa","Margibi","Maryland","Montserrado","Nimba","River Cess","River Gee","Sinoe"];
+    const GRADE_LEVELS=["Grade 7","Grade 8","Grade 9","Grade 10","Grade 11","Grade 12"];
+    const DEFAULT_SUBJECT_CATEGORIES=["Languages","Mathematics","Sciences","Social Sciences","Technical and Vocational Education","Arts","Other"];
     const KEY="lsars_v2_demo";
     const LEGACY_VERIFICATION_PREFIX="LSARS";
     const DEMO_MODE=location.protocol==="file:"||["localhost","127.0.0.1"].includes(location.hostname)||document.querySelector('meta[name="learnis-demo-mode"]')?.content?.trim().toLowerCase()==="true";
     const DEMO_ACCOUNT_PROFILES=[
-      {userId:1,role:"ministry_super_admin",name:"Ministry of Liberia",icon:"ministry"},
+      {userId:1,role:"ministry_super_admin",name:"Ministry of Education LIB",icon:"ministry"},
       {userId:2,role:"school_admin",name:"School Administrator",icon:"school"},
       {userId:3,role:"teacher",name:"Teacher",icon:"teacher"},
       {userId:19,role:"school_registration_officer",name:"School Registration Officer",icon:"registration"},
@@ -315,7 +331,38 @@
     };
     let db=JSON.parse(localStorage.getItem(KEY)||"null")||structuredClone(INITIAL_DB);
     if(!db.subjects)db.subjects=structuredClone(INITIAL_DB.subjects);
-    db.records=(db.records||[]).map(r=>({...r,semester:r.semester||"Semester 1",issueDate:r.issueDate||"2026-06-01",revokeReason:r.revokeReason||""}));
+    db.subjectCategories=Array.isArray(db.subjectCategories)?db.subjectCategories:structuredClone(DEFAULT_SUBJECT_CATEGORIES);
+    db.subjects=db.subjects.map(subject=>({...subject,
+      code:subject.code||`SUB-${String(subject.id||"00").padStart(2,"0")}`,
+      description:subject.description||`${subject.name} for the applicable grade levels.`,
+      category:subject.category||inferSubjectCategory(subject.name),
+      level:subject.level||"All Grades",
+      gradeLevels:Array.isArray(subject.gradeLevels)?subject.gradeLevels:gradesForSubjectLevel(subject.level),
+      curriculum:subject.curriculum||"National Curriculum",
+      classification:subject.classification||"Core",
+      delivery:subject.delivery||"Theoretical",
+      effectiveYear:subject.effectiveYear||"2025/2026",
+      status:subject.status||"Active",
+      createdAt:subject.createdAt||"2025-01-01",
+      updatedAt:subject.updatedAt||"2025-01-01",
+      createdBy:subject.createdBy||"Ministry of Education",
+      updatedBy:subject.updatedBy||"Ministry of Education"
+    }));
+    db.subjectProposals=Array.isArray(db.subjectProposals)?db.subjectProposals:[];
+    db.subjectChangeRequests=Array.isArray(db.subjectChangeRequests)?db.subjectChangeRequests:[];
+    db.subjectReviewHistory=Array.isArray(db.subjectReviewHistory)?db.subjectReviewHistory:[];
+    db.subjectAudit=Array.isArray(db.subjectAudit)?db.subjectAudit:[];
+    db.settingsAudit=Array.isArray(db.settingsAudit)?db.settingsAudit:[];
+    db.rolePermissions=db.rolePermissions||{};
+    db.settings=db.settings||{};
+    db.settings.general={platformName:"LEARNIS",fullName:"Liberia Education and Academic Records Network Information System",tagline:"Connecting Schools. Strengthening Education.",officialContactEmail:"",officialContactPhone:"",websiteUrl:"",country:"Liberia",timezone:"Africa/Monrovia",dateFormat:"YYYY-MM-DD",language:"English",currency:"LRD",...(db.settings.general||{})};
+    db.settings.academic={academicYear:"2025/2026",semester:"Semester 1",passMark:70,gradingScale:"0–100",...(db.settings.academic||{})};
+    db.settings.school={schoolTypes:["Public","Private","Mission"],classifications:["Primary","Junior High","Senior High","Combined"],educationalLevels:["Primary","Junior Secondary","Senior Secondary"],...(db.settings.school||{})};
+    db.settings.studentRecords={studentIdPrefix:"LIB",requireDateOfBirth:true,requireCounty:true,checkDuplicateIds:true,...(db.settings.studentRecords||{})};
+    db.settings.verification={referencePrefix:"LEARNIS",legacyPrefix:"LSARS",publicBase:PUBLIC_BASE,showLimitedIdentity:true,...(db.settings.verification||{})};
+    db.settings.notifications={emailDelivery:"Not configured",schoolInvitations:true,approvalUpdates:true,transferUpdates:true,...(db.settings.notifications||{})};
+    db.settings.security={minimumPasswordLength:8,sessionDurationMinutes:60,accountLockoutAttempts:5,localDemoOnly:true,...(db.settings.security||{})};
+    db.records=(db.records||[]).map(r=>({...r,semester:r.semester||"Semester 1",issueDate:r.issueDate||"2026-06-01",revokeReason:r.revokeReason||"",scores:(r.scores||[]).map(score=>({...score,subjectId:score.subjectId??db.subjects.find(subject=>subject.name===score.subject)?.id??null}))}));
     db.transfers=(db.transfers||[]).map(t=>({...t,created:t.created||"2026-06-01",reviewed:t.reviewed||"",note:t.note||""}));
     db.activities=db.activities||INITIAL_DB.activities;
     db.activities=db.activities.map(a=>({...a}));
@@ -324,13 +371,23 @@
     db.promotionRequirements={minimumAverage:70,minimumSubjects:3,minimumSubjectScore:50,...(db.promotionRequirements||{})};
     db.personnelAudit=db.personnelAudit||[];
     db.schools=(db.schools||[]).map((s,i)=>({...s,active:s.active!==false,contact:s.contact||"",administrativeInfo:s.administrativeInfo||"",registrationId:s.registrationId||`LR-SCH-${String(s.id).padStart(5,"0")}`,registrationDate:s.registrationDate||`2026-01-${String(i+1).padStart(2,"0")}`,invitation:s.invitation||{status:"Activated",email:"",expires:"",token:""}}));
+    if(!Array.isArray(db.schoolSubjects)){
+      db.schoolSubjects=[];
+      db.schools.forEach(school=>db.subjects.forEach(subject=>db.schoolSubjects.push({
+        id:nextId(db.schoolSubjects),schoolId:school.id,subjectId:subject.id,gradeLevels:[...subject.gradeLevels],active:subject.status==="Active",assignedTeacherIds:school.id===1&&[1,2,5].includes(Number(subject.id))?[3]:[]
+      })));
+    }
+    db.schoolSubjects=db.schoolSubjects.map(offering=>({...offering,assignedTeacherIds:Array.isArray(offering.assignedTeacherIds)?offering.assignedTeacherIds:[],gradeLevels:Array.isArray(offering.gradeLevels)?offering.gradeLevels:offeringSubject(offering)?.gradeLevels||[]}));
+    db.subjectProposals.forEach(proposal=>{proposal.history=Array.isArray(proposal.history)?proposal.history:[];});
     db.users=(db.users||[]).map(u=>{
       const migration=LEGACY_DEMO_ACCOUNTS[String(u.email||"").toLowerCase()];
       const migrated=migration?{...u,email:migration.email,pass:migration.legacyPassword&&u.pass===migration.legacyPassword?migration.password:u.pass}:u;
       return migrated.role==="ministry_admin"?({...migrated,role:"ministry_super_admin",active:migrated.active!==false}):({...migrated,active:migrated.active!==false,lastLogin:migrated.lastLogin||"Never"});
     });
     let user=null,tab="dashboard",authMode="login",toast="",authBusy=false,selectedDemoAccountId=null,selectedStudent=null,recordRows=[{subject:"Mathematics",score:75},{subject:"English Language",score:75}],profileId=null,schoolProfileId=null,schoolProfileTab="overview";
-    let schoolSearch="",editingSchoolId=null;
+    let schoolSearch="",editingSchoolId=null,settingsSection="overview",subjectSearch="",editingProposalId=null,subjectView="catalogue",schoolSubjectView="offerings";
+    let subjectFilters={category:"All",level:"All",status:"All",school:"All",county:"All"};
+    let proposalFilters={category:"All",level:"All",year:"All",date:""};
     let aiGenderDimension="county",aiLastRefresh=new Date().toLocaleTimeString();
     let dashboardFilters={year:"All",semester:"All",county:"All",district:"All",school:"All"};
     let chartInstances=[];
@@ -338,6 +395,50 @@
     function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));}
     function nextId(a){return a.length?Math.max(...a.map(x=>x.id))+1:1;}
     function schoolName(id){return db.schools.find(s=>s.id===Number(id))?.name||"Unassigned";}
+    function inferSubjectCategory(name){
+      const value=String(name||"").toLowerCase();
+      if(/english|language|french|literature/.test(value))return "Languages";
+      if(/math/.test(value))return "Mathematics";
+      if(/biology|chemistry|physics|science/.test(value))return "Sciences";
+      if(/history|civic|social|geography|economics/.test(value))return "Social Sciences";
+      return "Other";
+    }
+    function gradesForSubjectLevel(level){
+      const value=String(level||"");
+      const match=value.match(/(7|8|9|10|11|12)\s*[–-]\s*(7|8|9|10|11|12)/);
+      if(match)return GRADE_LEVELS.slice(Number(match[1])-7,Number(match[2])-6);
+      const single=value.match(/Grade\s+(7|8|9|10|11|12)/i);
+      return single?[`Grade ${single[1]}`]:[...GRADE_LEVELS];
+    }
+    function subjectById(id){return db.subjects.find(subject=>Number(subject.id)===Number(id));}
+    function offeringSubject(offering){return offering?.subjectSnapshot||subjectById(offering?.subjectId)||null;}
+    function schoolSubjectOfferings(schoolId){return db.schoolSubjects.filter(offering=>Number(offering.schoolId)===Number(schoolId));}
+    function availableSchoolSubjects(schoolId,grade=""){
+      return schoolSubjectOfferings(schoolId).filter(offering=>{
+        const subject=offeringSubject(offering);
+        return offering.active&&subject&&subject.status==="Active"&&(!grade||offering.gradeLevels.includes(grade));
+      }).map(offering=>({...offering,subject:offeringSubject(offering)}));
+    }
+    function assignedTeacherSubjects(teacherId){
+      return schoolSubjectOfferings(user?.schoolId).filter(offering=>offering.active&&(offering.assignedTeacherIds||[]).includes(Number(teacherId))).map(offering=>({...offering,subject:offeringSubject(offering)})).filter(row=>row.subject?.status==="Active");
+    }
+    function canReviewSubjects(){return isSuper()||!!db.rolePermissions?.[user?.role]?.includes("subjects.review")||!!user?.permissions?.includes("subjects.review");}
+    function isSchoolSubjectManager(){return user?.role==="school_admin"&&!!db.schools.find(school=>Number(school.id)===Number(user.schoolId));}
+    function similarSubjects(name,subjects=db.subjects){
+      const normalized=String(name||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+      return subjects.filter(subject=>{
+        const candidate=String(subject.name||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+        return candidate===normalized||candidate.includes(normalized)||normalized.includes(candidate);
+      });
+    }
+    function logSubjectAction(action,detail,schoolId=null){
+      const entry={id:nextId(db.subjectAudit),action,detail,schoolId,by:user?.name||"System",role:user?.role||"system",time:new Date().toISOString()};
+      db.subjectAudit.unshift(entry);
+      db.subjectReviewHistory.unshift(entry);
+    }
+    function logSettingsChange(section,previousValue,newValue,reason=""){
+      db.settingsAudit.unshift({id:nextId(db.settingsAudit),section,previousValue:JSON.stringify(previousValue),newValue:JSON.stringify(newValue),reason,by:user.name,role:user.role,time:new Date().toISOString()});
+    }
     function studentById(id){return db.students.find(s=>s.id===Number(id));}
     function isLegacyVerificationId(id){return String(id||"").toUpperCase().startsWith(`${LEGACY_VERIFICATION_PREFIX}-`);}
     function displayVerificationId(id){
@@ -379,6 +480,7 @@
       }
       return `LEARNIS-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2,10).toUpperCase()}`;
     }
+    function publicVerificationBase(){return db.settings.verification?.publicBase||PUBLIC_BASE||location.href.split("#")[0].replace(/[^/]*$/,"");}
 
     async function handleLogin(form){
       if(authBusy)return;
@@ -459,14 +561,219 @@
       db.schoolAudit.unshift({action:"UPDATED",schoolId:s.id,code:s.code,by:user.name,time:new Date().toISOString()});
       editingSchoolId=null;save();notify("School information updated.");
     }
-    function addSubject(form){const name=form.name.value.trim();if(!name||db.subjects.some(s=>s.name.toLowerCase()===name.toLowerCase())){notify("Enter a unique subject name.");return;}const code=form.code.value.trim().toUpperCase();db.subjects.push({id:nextId(db.subjects),code:code||`SUB-${name.replace(/[^a-z]/gi,"").slice(0,4).toUpperCase()||"SUB"}`,name,level:form.level.value.trim()||"All Grades"});save();notify(`Added ${name}`);}
-    function addStudent(form){if(!["school_admin","teacher"].includes(user?.role)||user.role==="teacher"){notify("Authorization denied: student registration is restricted to the relevant School Administrator.");return;}const schoolId=user.schoolId;const year=Number(form.year.value);let seq=1;while(db.students.some(s=>s.code===`LIB-${year}-${String(seq).padStart(6,"0")}`))seq++;const code=`LIB-${year}-${String(seq).padStart(6,"0")}`;db.students.push({id:nextId(db.students),code,name:form.name.value.trim(),dob:form.dob.value,gender:form.gender.value,county:form.county.value,schoolId,year,grade:form.grade.value});save();notify(`Registered student ${code}`);}
+    function defaultSubjectCode(name){
+      const base=`SUB-${String(name||"").replace(/[^a-z0-9]/gi,"").slice(0,8).toUpperCase()||"NEW"}`;
+      let code=base,suffix=2;
+      while(db.subjects.some(subject=>subject.code.toUpperCase()===code.toUpperCase()))code=`${base}-${suffix++}`;
+      return code;
+    }
+    function subjectFormValues(form){
+      const gradeSelect=form.elements.namedItem("gradeLevels");
+      const gradeLevels=gradeSelect?Array.from(gradeSelect.selectedOptions).map(option=>option.value):[];
+      const name=form.elements.namedItem("name").value.trim();
+      return {
+        name,code:(form.elements.namedItem("code")?.value||"").trim().toUpperCase(),
+        description:(form.elements.namedItem("description")?.value||"").trim(),
+        category:form.elements.namedItem("category")?.value||"Other",
+        level:form.elements.namedItem("level")?.value||"Secondary",
+        gradeLevels,curriculum:(form.elements.namedItem("curriculum")?.value||"National Curriculum").trim(),
+        classification:form.elements.namedItem("classification")?.value||"Core",
+        delivery:form.elements.namedItem("delivery")?.value||"Theoretical",
+        effectiveYear:form.elements.namedItem("effectiveYear")?.value||db.settings.academic.academicYear
+      };
+    }
+    function subjectCodeFor(values){return values.code||defaultSubjectCode(values.name);}
+    function subjectDuplicate(values,skipId=null){
+      return db.subjects.find(subject=>subject.id!==skipId&&(subject.name.trim().toLowerCase()===values.name.toLowerCase()||subject.code.trim().toLowerCase()===subjectCodeFor(values).toLowerCase()));
+    }
+    function createNationalSubject(values,source="Ministry of Education"){
+      const subject={id:nextId(db.subjects),name:values.name,code:subjectCodeFor(values),description:values.description,category:values.category,level:values.level,gradeLevels:[...values.gradeLevels],curriculum:values.curriculum,classification:values.classification,delivery:values.delivery,effectiveYear:values.effectiveYear,status:"Active",createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),createdBy:source,updatedBy:user?.name||source};
+      db.subjects.push(subject);
+      return subject;
+    }
+    function addNationalSubject(form){
+      if(!authorize("manage the national subject catalogue",["ministry_super_admin","ministry_admin"]))return;
+      const values=subjectFormValues(form);
+      if(!values.name||!values.description||!values.gradeLevels.length){notify("Complete the subject name, description, and at least one applicable grade.");return;}
+      if(!db.subjectCategories.includes(values.category)){notify("Choose a configured national subject category.");return;}
+      const duplicate=subjectDuplicate(values);if(duplicate){notify(`Duplicate subject name or code: ${duplicate.name} (${duplicate.code}).`);return;}
+      const similar=similarSubjects(values.name);
+      if(similar.length&&!confirm(`Similar catalogue entries exist: ${similar.map(subject=>subject.name).join(", ")}. Add this distinct subject anyway?`))return;
+      const subject=createNationalSubject(values,user.name);
+      logSubjectAction("NATIONAL SUBJECT CREATED",`${subject.name} (${subject.code})`);
+      save();render();notify(`National subject ${subject.name} saved in this browser's demo data.`);
+    }
+    function toggleSchoolSubject(subjectId){
+      if(!isSchoolSubjectManager()){notify("Only your School Administrator may change this school's subject offerings.");return;}
+      const subject=subjectById(subjectId);
+      if(!subject||subject.status!=="Active"){notify("Only active national subjects can be selected.");return;}
+      const current=schoolSubjectOfferings(user.schoolId).find(offering=>Number(offering.subjectId)===Number(subjectId)&&!offering.subjectSnapshot);
+      if(current){
+        if(!confirm(`Stop offering ${subject.name} for new records? Existing academic records will remain unchanged.`))return;
+        current.active=false;
+        logSubjectAction("SCHOOL SUBJECT DEACTIVATED",subject.name,user.schoolId);
+      }else{
+        db.schoolSubjects.push({id:nextId(db.schoolSubjects),schoolId:user.schoolId,subjectId:subject.id,gradeLevels:[...subject.gradeLevels],active:true,assignedTeacherIds:[]});
+        logSubjectAction("SCHOOL SUBJECT ACTIVATED",subject.name,user.schoolId);
+      }
+      save();render();notify("School subject offering saved in this browser's demo data.");
+    }
+    function deactivateSchoolOffering(id){
+      if(!isSchoolSubjectManager()){notify("Only your School Administrator may change this school's offerings.");return;}
+      const offering=db.schoolSubjects.find(row=>row.id===Number(id)&&Number(row.schoolId)===Number(user.schoolId));
+      if(!offering||!offering.active)return;
+      const subject=offeringSubject(offering);
+      if(!confirm(`Stop offering ${subject?.name||"this subject"} for new academic records? Historical records will remain.`))return;
+      offering.active=false;logSubjectAction("SCHOOL SUBJECT DEACTIVATED",subject?.name||"School-specific subject",user.schoolId);save();render();notify("School subject offering deactivated.");
+    }
+    function saveSchoolSubjectOffering(form){
+      if(!isSchoolSubjectManager()){notify("Only your School Administrator may update school subject offerings.");return;}
+      const offering=db.schoolSubjects.find(row=>row.id===Number(form.elements.namedItem("offeringId").value)&&Number(row.schoolId)===Number(user.schoolId));
+      if(!offering||!offering.active){notify("The selected school offering is unavailable.");return;}
+      const grades=Array.from(form.elements.namedItem("grades").selectedOptions).map(option=>option.value);
+      const teachers=Array.from(form.elements.namedItem("teachers").selectedOptions).map(option=>Number(option.value));
+      if(!grades.length){notify("Select at least one grade for this offering.");return;}
+      const old={gradeLevels:offering.gradeLevels,assignedTeacherIds:offering.assignedTeacherIds||[]};
+      offering.gradeLevels=grades;offering.assignedTeacherIds=teachers;
+      logSubjectAction("SCHOOL SUBJECT OFFERING UPDATED",`${offeringSubject(offering)?.name||"Subject"}: grades ${grades.join(", ")}`,user.schoolId);
+      db.subjectAudit[0].previousValue=JSON.stringify(old);
+      db.subjectAudit[0].newValue=JSON.stringify({gradeLevels:grades,assignedTeacherIds:teachers});
+      save();render();notify("Grade and teacher assignments saved locally.");
+    }
+    function saveSchoolSubjectProposal(form){
+      if(!isSchoolSubjectManager()){notify("Only your School Administrator may submit subject proposals.");return;}
+      const values=subjectFormValues(form),reason=form.elements.namedItem("reason").value.trim(),support=form.elements.namedItem("supportingInfo").value.trim();
+      if(!values.name||!values.description||!reason||!values.gradeLevels.length){notify("Complete the proposal name, description, grade levels, and reason.");return;}
+      if(!db.subjectCategories.includes(values.category)){notify("Choose a configured subject category.");return;}
+      const editId=Number(form.elements.namedItem("proposalId").value)||null;
+      const similar=similarSubjects(values.name);
+      if(similar.length){notify(`A similar national subject already exists (${similar.map(subject=>subject.name).join(", ")}). Submit a change request for that subject instead.`);return;}
+      const duplicateProposal=db.subjectProposals.find(row=>row.id!==editId&&!["Rejected","Withdrawn"].includes(row.status)&&(row.name.toLowerCase()===values.name.toLowerCase()||(values.code&&row.code?.toLowerCase()===values.code.toLowerCase())));
+      if(duplicateProposal){notify(`A matching proposal is already recorded as ${duplicateProposal.status}.`);return;}
+      const action=form.elements.namedItem("proposalMode").value;
+      let proposal=editId?db.subjectProposals.find(row=>row.id===editId&&Number(row.schoolId)===Number(user.schoolId)):null;
+      if(editId&&!proposal){notify("This proposal cannot be edited from your school account.");return;}
+      if(proposal&&!["Draft","Changes Requested"].includes(proposal.status)){notify("Only drafts or proposals returned for changes can be edited.");return;}
+      if(proposal){
+        Object.assign(proposal,values,{reason,supportingInfo:support,updatedAt:new Date().toISOString()});
+        proposal.status=action==="draft"?"Draft":proposal.status==="Changes Requested"?"Resubmitted":"Submitted";
+      }else{
+        proposal={id:nextId(db.subjectProposals),schoolId:user.schoolId,schoolName:schoolName(user.schoolId),...values,reason,supportingInfo:support,status:action==="draft"?"Draft":"Submitted",createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),history:[]};
+        db.subjectProposals.unshift(proposal);
+      }
+      const actionName=action==="draft"?"PROPOSAL DRAFT SAVED":proposal.status==="Resubmitted"?"PROPOSAL RESUBMITTED":"PROPOSAL SUBMITTED";
+      proposal.history.unshift({action:actionName,by:user.name,time:new Date().toISOString(),comment:reason});
+      logSubjectAction(actionName,`${proposal.name} • ${proposal.status}`,user.schoolId);
+      editingProposalId=null;save();render();notify(`Proposal ${proposal.status.toLowerCase()} in this browser's demo data.`);
+    }
+    function beginEditProposal(id){
+      const proposal=db.subjectProposals.find(row=>row.id===Number(id)&&Number(row.schoolId)===Number(user.schoolId));
+      if(!proposal||!["Draft","Changes Requested"].includes(proposal.status)){notify("This proposal is not editable.");return;}
+      editingProposalId=proposal.id;schoolSubjectView="proposals";render();
+    }
+    function cancelEditProposal(){editingProposalId=null;render();}
+    function withdrawSubjectProposal(id){
+      const proposal=db.subjectProposals.find(row=>row.id===Number(id)&&Number(row.schoolId)===Number(user.schoolId));
+      if(!proposal||!["Draft","Submitted","Under Review","Changes Requested","Resubmitted"].includes(proposal.status)){notify("Only undecided proposals may be withdrawn.");return;}
+      if(!confirm("Withdraw this proposal from Ministry review?"))return;
+      proposal.status="Withdrawn";proposal.updatedAt=new Date().toISOString();
+      proposal.history.unshift({action:"WITHDRAWN",by:user.name,time:new Date().toISOString(),comment:"Withdrawn by proposing school"});
+      logSubjectAction("PROPOSAL WITHDRAWN",proposal.name,user.schoolId);save();render();notify("Proposal withdrawn.");
+    }
+    function reviewSubjectProposal(form){
+      if(!canReviewSubjects()){notify("Authorization denied: subject proposal review requires an explicit Ministry permission.");return;}
+      const id=Number(form.elements.namedItem("proposalId").value),proposal=db.subjectProposals.find(row=>row.id===id);
+      const decision=form.elements.namedItem("decision").value,comment=form.elements.namedItem("reviewComment").value.trim(),scope=form.elements.namedItem("scope").value;
+      if(!proposal||!["Submitted","Resubmitted","Under Review"].includes(proposal.status)){notify("This proposal is not awaiting a review decision.");return;}
+      if(decision!=="Under Review"&&!comment){notify("Add a review explanation for this decision.");return;}
+      if(decision==="Approved"&&scope==="National catalogue"){
+        const duplicate=subjectDuplicate(proposal);
+        if(duplicate){notify(`Cannot add this to the national catalogue: ${duplicate.name} (${duplicate.code}) already exists.`);return;}
+        const created=createNationalSubject({name:proposal.name,code:proposal.code,description:proposal.description,category:proposal.category,level:proposal.level,gradeLevels:proposal.gradeLevels,curriculum:proposal.curriculum,classification:proposal.classification,delivery:proposal.delivery,effectiveYear:proposal.effectiveYear},user.name);proposal.approvedSubjectId=created.id;
+      }
+      proposal.status=decision;proposal.reviewedBy=user.name;proposal.reviewedAt=new Date().toISOString();proposal.reviewComment=comment;proposal.approvalScope=decision==="Approved"?scope:"";
+      proposal.history.unshift({action:decision,by:user.name,time:proposal.reviewedAt,comment});
+      logSubjectAction(`PROPOSAL ${decision.toUpperCase()}`,`${proposal.name}: ${comment}`,proposal.schoolId);
+      save();render();notify(`Proposal marked ${decision.toLowerCase()} in local demo data.`);
+    }
+    function activateApprovedSubject(id){
+      if(!isSchoolSubjectManager()){notify("Only the proposing School Administrator may activate an approved subject.");return;}
+      const proposal=db.subjectProposals.find(row=>row.id===Number(id)&&row.status==="Approved"&&Number(row.schoolId)===Number(user.schoolId));
+      if(!proposal){notify("No approved proposal was found for this school.");return;}
+      if(db.schoolSubjects.some(row=>Number(row.schoolId)===Number(user.schoolId)&&(row.proposalId===proposal.id||row.subjectId===proposal.approvedSubjectId)&&row.active)){notify("This subject is already active for your school.");return;}
+      const national=proposal.approvedSubjectId?subjectById(proposal.approvedSubjectId):null;
+      const localSnapshot=national?null:{id:`SCHOOL-${user.schoolId}-${proposal.id}`,code:proposal.code||`SCH-${proposal.id}`,name:proposal.name,description:proposal.description,category:proposal.category,level:proposal.level,gradeLevels:[...proposal.gradeLevels],curriculum:proposal.curriculum,classification:proposal.classification,delivery:proposal.delivery,effectiveYear:proposal.effectiveYear,status:"Active"};
+      db.schoolSubjects.push({id:nextId(db.schoolSubjects),schoolId:user.schoolId,subjectId:national?.id||null,subjectSnapshot:localSnapshot,proposalId:proposal.id,gradeLevels:[...proposal.gradeLevels],active:true,assignedTeacherIds:[]});
+      proposal.schoolActivatedAt=new Date().toISOString();
+      logSubjectAction("APPROVED SUBJECT ACTIVATED",proposal.name,user.schoolId);save();render();notify("Approved subject activated for your school.");
+    }
+    function requestNationalSubjectChange(form){
+      if(!isSchoolSubjectManager()){notify("Only your School Administrator may request subject changes.");return;}
+      const subject=subjectById(Number(form.elements.namedItem("subjectId").value));
+      const reason=form.elements.namedItem("reason").value.trim(),proposedName=form.elements.namedItem("proposedName").value.trim(),proposedDescription=form.elements.namedItem("proposedDescription").value.trim();
+      if(!subject||subject.status!=="Active"||!reason||!proposedName||!proposedDescription){notify("Complete the proposed name, description, and reason.");return;}
+      if(similarSubjects(proposedName).some(match=>match.id!==subject.id)){notify("The proposed name matches another catalogue subject; resolve the duplicate before requesting this change.");return;}
+      const request={id:nextId(db.subjectChangeRequests),subjectId:subject.id,schoolId:user.schoolId,schoolName:schoolName(user.schoolId),currentName:subject.name,proposedName,proposedCode:(form.elements.namedItem("proposedCode").value||"").trim().toUpperCase(),proposedDescription,reason,status:"Submitted",createdAt:new Date().toISOString(),history:[{action:"SUBMITTED",by:user.name,time:new Date().toISOString(),comment:reason}]};
+      db.subjectChangeRequests.unshift(request);logSubjectAction("NATIONAL SUBJECT CHANGE REQUESTED",`${subject.name}: ${reason}`,user.schoolId);save();render();notify("Change request submitted in local demo data; the national subject was not changed.");
+    }
+    function reviewSubjectChange(form){
+      if(!canReviewSubjects()){notify("Authorization denied: only an authorized Ministry reviewer may decide subject changes.");return;}
+      const request=db.subjectChangeRequests.find(row=>row.id===Number(form.elements.namedItem("requestId").value));
+      const decision=form.elements.namedItem("decision").value,comment=form.elements.namedItem("reviewComment").value.trim();
+      if(!request||request.status!=="Submitted"){notify("This change request is no longer awaiting review.");return;}
+      if(!comment){notify("Add a review explanation for this decision.");return;}
+      if(decision==="Approved"){
+        const subject=subjectById(request.subjectId);
+        if(!subject){notify("The national subject is unavailable.");return;}
+        const duplicate=db.subjects.find(row=>row.id!==subject.id&&(row.name.toLowerCase()===request.proposedName.toLowerCase()||(request.proposedCode&&row.code.toLowerCase()===request.proposedCode.toLowerCase())));
+        if(duplicate){notify(`Cannot approve: ${duplicate.name} (${duplicate.code}) already uses that name or code.`);return;}
+        subject.name=request.proposedName;subject.code=request.proposedCode||subject.code;subject.description=request.proposedDescription;subject.updatedAt=new Date().toISOString();subject.updatedBy=user.name;
+      }
+      request.status=decision;request.reviewedBy=user.name;request.reviewedAt=new Date().toISOString();request.reviewComment=comment;
+      request.history.unshift({action:decision,by:user.name,time:request.reviewedAt,comment});
+      logSubjectAction(`SUBJECT CHANGE ${decision.toUpperCase()}`,`${request.currentName}: ${comment}`,request.schoolId);
+      save();render();notify(`Subject change ${decision.toLowerCase()} in local demo data.`);
+    }
+    function setNationalSubjectStatus(id,status){
+      if(!authorize("change national subject status",["ministry_super_admin","ministry_admin"]))return;
+      if(!["Active","Inactive","Archived"].includes(status)){notify("Invalid subject status.");return;}
+      const subject=subjectById(id);if(!subject)return;
+      if(status==="Archived"&&!confirm(`Archive ${subject.name}? Historical records will retain it; new use will be disabled.`))return;
+      const previous=subject.status;subject.status=status;subject.updatedAt=new Date().toISOString();subject.updatedBy=user.name;
+      logSubjectAction(`NATIONAL SUBJECT ${status.toUpperCase()}`,`${subject.name}: ${previous} → ${status}`);
+      save();render();notify(`${subject.name} is now ${status.toLowerCase()}.`);
+    }
+    function addStudent(form){
+      if(user?.role!=="school_admin"){notify("Authorization denied: student registration is restricted to the relevant School Administrator.");return;}
+      const requirements=db.settings.studentRecords,schoolId=user.schoolId,year=Number(form.year.value);
+      if(requirements.requireDateOfBirth&&!form.dob.value){notify("Date of birth is required by the current demo record rules.");return;}
+      if(requirements.requireCounty&&!form.county.value){notify("County is required by the current demo record rules.");return;}
+      const prefix=requirements.studentIdPrefix||"LIB";let seq=1;
+      while(db.students.some(student=>student.code===`${prefix}-${year}-${String(seq).padStart(6,"0")}`))seq++;
+      const code=`${prefix}-${year}-${String(seq).padStart(6,"0")}`;
+      db.students.push({id:nextId(db.students),code,name:form.name.value.trim(),dob:form.dob.value,gender:form.gender.value,county:form.county.value,schoolId,year,grade:form.grade.value});
+      save();notify(`Registered student ${code}`);
+    }
 
     function calcDraft(){const nums=recordRows.map(r=>Number(r.score)).filter(n=>Number.isFinite(n)&&n>=0&&n<=100);return nums.length?nums.reduce((a,b)=>a+b,0)/nums.length:0;}
-    function addDraftRow(){recordRows.push({subject:db.subjects[0]?.name||"General Subject",score:75});render();}
+    function addDraftRow(){recordRows.push({subject:availableSchoolSubjects(user?.schoolId)[0]?.subject.name||"Mathematics",score:75});render();}
     function removeDraftRow(i){if(recordRows.length<=1){notify("At least one subject score is required.");return;}recordRows.splice(i,1);render();}
     function updateDraft(i,f,v){recordRows[i][f]=f==="score"?Number(v):v;}
-    function addRecord(form){if(user.role!=="school_admin"){notify("Authorization denied: academic records are created and submitted by the relevant School Administrator.");return;}const st=studentById(form.studentId.value);if(!st||st.schoolId!==user.schoolId){notify("You cannot add a record for a student outside your school.");return;}const scores=recordRows.map(r=>({subject:r.subject,score:Number(r.score)})).filter(r=>r.subject&&Number.isFinite(r.score)&&r.score>=0&&r.score<=100);if(!scores.length){notify("Add at least one valid subject score.");return;}const avg=scores.reduce((a,b)=>a+b.score,0)/scores.length;db.records.unshift({id:nextId(db.records),verificationId:"",studentId:st.id,schoolName:schoolName(st.schoolId),year:form.year.value,semester:form.semester.value,grade:form.grade.value,scores,score:Number(avg.toFixed(1)),status:"Pending Verification",issueDate:new Date().toISOString().slice(0,10),revokeReason:""});save();notify("Academic record submitted for verification.");}
+    function addRecord(form){
+      if(user.role!=="school_admin"){notify("Authorization denied: academic records are created and submitted by the relevant School Administrator.");return;}
+      const st=studentById(form.studentId.value);if(!st||st.schoolId!==user.schoolId){notify("You cannot add a record for a student outside your school.");return;}
+      const grade=form.grade.value.trim(),available=availableSchoolSubjects(user.schoolId);
+      const scores=recordRows.map(row=>{
+        const offering=available.find(item=>item.subject.name===row.subject);
+        return offering?{subject:offering.subject.name,subjectId:offering.subject.id,score:Number(row.score),gradeLevels:offering.gradeLevels}:null;
+      }).filter(row=>row&&Number.isFinite(row.score)&&row.score>=0&&row.score<=100);
+      if(!scores.length){notify("No valid active school subjects are selected for this record.");return;}
+      const invalid=scores.filter(row=>!row.gradeLevels.includes(grade));
+      if(invalid.length){notify(`These subjects are not configured for ${grade}: ${invalid.map(row=>row.subject).join(", ")}.`);return;}
+      const normalizedScores=scores.map(({gradeLevels,...score})=>score),avg=normalizedScores.reduce((a,b)=>a+b.score,0)/normalizedScores.length;
+      db.records.unshift({id:nextId(db.records),verificationId:"",studentId:st.id,schoolName:schoolName(st.schoolId),year:form.year.value,semester:form.semester.value,grade,scores:normalizedScores,score:Number(avg.toFixed(1)),status:"Pending Verification",issueDate:new Date().toISOString().slice(0,10),revokeReason:""});
+      save();notify("Academic record submitted for verification using active school subjects.");
+    }
     function verifyRecord(id,decision,rejectionReason=""){
       const r=db.records.find(x=>x.id===id);if(!r)return;
       if(!authorize(`${decision.toLowerCase()} record`,["ministry_super_admin","academic_records_officer","ministry_admin","school_admin"]))return;
@@ -575,7 +882,7 @@
     function setFilter(field,value){dashboardFilters[field]=value;destroyCharts();render();}
     function resetFilters(){dashboardFilters={year:"All",semester:"All",county:"All",district:"All",school:"All"};render();}
     function filtersMarkup(){
-      const years=["All",...new Set(db.records.map(r=>r.year))],semesters=["All","Semester 1","Semester 2"],districts=["All",...new Set(db.schools.map(s=>s.district))];
+      const years=["All",...new Set([db.settings.academic.academicYear,...db.records.map(r=>r.year)].filter(Boolean))],semesters=["All","Semester 1","Semester 2"],districts=["All",...new Set(db.schools.map(s=>s.district))];
       return `<div class="filters">
         <select onchange="setFilter('year',this.value)" aria-label="Academic year"><option value="All" ${dashboardFilters.year==="All"?"selected":""}>All</option>${years.slice(1).map(v=>`<option value="${esc(v)}" ${dashboardFilters.year===v?"selected":""}>${esc(v)}</option>`).join("")}</select>
         <select onchange="setFilter('semester',this.value)" aria-label="Semester">${semesters.map(v=>`<option value="${esc(v)}" ${dashboardFilters.semester===v?"selected":""}>${v==="All"?"All semesters":esc(v)}</option>`).join("")}</select>
@@ -712,8 +1019,86 @@
     function previewInvitation(id){const s=db.schools.find(x=>x.id===id);if(!s)return;const base=PUBLIC_BASE||location.href.split("#")[0].replace(/[^/]*$/,"");notify(`LEARNIS invitation preview for ${s.name}: ${base}/index.html#setup-invitation/${s.invitation?.token||"revoked"} • Expires ${s.invitation?.expires||"when revoked"} • Email not configured.`);}
     function resendInvitation(id){if(!canRegisterSchool()){notify("Authorization denied.");return;}const s=db.schools.find(x=>x.id===id);if(!s)return;s.invitation.status="Pending Setup";s.invitation.expires=new Date(Date.now()+48*60*60*1000).toISOString();s.invitation.token=randomVerificationId().replace(/[^A-Z0-9]/g,"");save();notify("Invitation preview regenerated. Email delivery is not configured.");}
     function revokeInvitation(id){if(!canRegisterSchool()){notify("Authorization denied.");return;}const s=db.schools.find(x=>x.id===id);if(!s)return;s.invitation.status="Revoked";s.invitation.token="";save();notify("Administrator invitation revoked in the prototype.");}
+    function subjectDefinitionFields(subject={},withProposalDetails=false){
+      const grades=Array.isArray(subject.gradeLevels)?subject.gradeLevels:[];
+      return `<label class="field">Subject name<input name="name" value="${esc(subject.name||"")}" required></label><label class="field">Subject code<input name="code" value="${esc(subject.code||"")}" placeholder="Optional; generated if blank"></label><label class="field full">Description<textarea name="description" required>${esc(subject.description||"")}</textarea></label><label class="field">Category<select name="category">${db.subjectCategories.map(category=>`<option ${category===(subject.category||inferSubjectCategory(subject.name))?"selected":""}>${esc(category)}</option>`).join("")}</select></label><label class="field">Educational level<select name="level">${["Primary","Junior Secondary","Senior Secondary","Technical and Vocational","All levels"].map(level=>`<option ${level===(subject.level||"Senior Secondary")?"selected":""}>${level}</option>`).join("")}</select></label><label class="field">Applicable grade levels<select name="gradeLevels" multiple size="4" required>${GRADE_LEVELS.map(grade=>`<option value="${grade}" ${grades.includes(grade)?"selected":""}>${grade}</option>`).join("")}</select><span class="muted">Use Ctrl/Command to select more than one grade.</span></label><label class="field">Curriculum or programme<input name="curriculum" value="${esc(subject.curriculum||"National Curriculum")}" required></label><label class="field">Classification<select name="classification">${["Core","Elective"].map(value=>`<option ${value===(subject.classification||"Core")?"selected":""}>${value}</option>`).join("")}</select></label><label class="field">Delivery type<select name="delivery">${["Theoretical","Practical","Combined"].map(value=>`<option ${value===(subject.delivery||"Theoretical")?"selected":""}>${value}</option>`).join("")}</select></label><label class="field">Effective academic year<input name="effectiveYear" value="${esc(subject.effectiveYear||db.settings.academic.academicYear)}" required></label>${withProposalDetails?`<label class="field full">Reason for introducing the subject<textarea name="reason" required>${esc(subject.reason||"")}</textarea></label><label class="field full">Supporting information or document reference<textarea name="supportingInfo" placeholder="Describe supporting material; file uploads are not configured in this browser demo.">${esc(subject.supportingInfo||"")}</textarea></label>`:""}`;
+    }
     function renderSubjects(){
-      return `<div class="toolbar"><div><h2 class="section-title">Subject directory</h2><span class="muted">Subjects available for academic records</span></div></div>${user.role!=="teacher"?`<div class="card panel section"><form class="form-grid" onsubmit="event.preventDefault();addSubject(this);this.reset()"><div class="field">Subject name<input name="name" required></div><div class="field">Subject code<input name="code" placeholder="Optional"></div><div class="field full">Grade level<input name="level" placeholder="Grades 7–12"></div><div class="field full"><button class="btn primary">Add subject</button></div></form></div>`:""}<div class="card table-wrap"><table><thead><tr><th>Subject</th><th>Code</th><th>Grade level</th><th>Status</th></tr></thead><tbody>${db.subjects.map(s=>`<tr><td><strong>${esc(s.name)}</strong></td><td>${esc(s.code)}</td><td>${esc(s.level)}</td><td>${badge("Active")}</td></tr>`).join("")}</tbody></table></div>`;
+      if(isSchoolSubjectManager())return renderSchoolSubjectManagement();
+      if(user?.role==="teacher")return renderTeacherSubjectView();
+      if(canReviewSubjects())return renderMinistrySubjectManagement();
+      return '<div class="card panel"><h2 class="section-title">Subject Management</h2><p class="muted">You do not have permission to manage or review subject governance.</p></div>';
+    }
+    function renderTeacherSubjectView(){
+      const rows=assignedTeacherSubjects(user.id);
+      return `<div class="toolbar"><div><h2 class="section-title">My Assigned Subjects</h2><span class="muted">${esc(schoolName(user.schoolId))} • read-only teaching assignments</span></div></div><div class="governance-notice section">Only active subjects assigned to you are shown. Subject access is a demo restriction in this browser, not server-enforced authorization.</div><div class="card table-wrap"><table><thead><tr><th>Subject</th><th>Code</th><th>Category</th><th>Grades</th><th>Curriculum</th></tr></thead><tbody>${rows.map(row=>`<tr><td><strong>${esc(row.subject.name)}</strong></td><td>${esc(row.subject.code)}</td><td>${esc(row.subject.category)}</td><td>${esc(row.gradeLevels.join(", "))}</td><td>${esc(row.subject.curriculum)}</td></tr>`).join("")||'<tr><td colspan="5">No active subjects are assigned to your demo account.</td></tr>'}</tbody></table></div>`;
+    }
+    function renderMinistrySubjectManagement(){
+      if(!isSuper())subjectView="reviews";
+      if(subjectView==="catalogue"&&!["All","Active","Inactive","Archived"].includes(subjectFilters.status))subjectFilters.status="All";
+      if(subjectView==="reviews"&&!["All","All statuses","Submitted","Resubmitted","Under Review","Changes Requested","Approved","Rejected","Withdrawn"].includes(subjectFilters.status))subjectFilters.status="All";
+      const subjects=db.subjects.filter(subject=>subjectFilters.category==="All"||subject.category===subjectFilters.category).filter(subject=>subjectFilters.level==="All"||subject.level===subjectFilters.level).filter(subject=>subjectFilters.status==="All"||subject.status===subjectFilters.status);
+      const proposals=db.subjectProposals.filter(proposal=>proposal.status!=="Draft"&&proposal.status!=="Withdrawn").filter(proposal=>subjectFilters.status==="All"||subjectFilters.status==="All statuses"||proposal.status===subjectFilters.status).filter(proposal=>subjectFilters.school==="All"||Number(proposal.schoolId)===Number(subjectFilters.school)).filter(proposal=>subjectFilters.county==="All"||db.schools.find(school=>school.id===proposal.schoolId)?.county===subjectFilters.county).filter(proposal=>proposalFilters.category==="All"||proposal.category===proposalFilters.category).filter(proposal=>proposalFilters.level==="All"||proposal.level===proposalFilters.level).filter(proposal=>proposalFilters.year==="All"||proposal.effectiveYear===proposalFilters.year).filter(proposal=>!proposalFilters.date||String(proposal.createdAt||"").slice(0,10)===proposalFilters.date);
+      const catalogRows=subjects.map(subject=>{
+        const adoptions=db.schoolSubjects.filter(row=>Number(row.subjectId)===Number(subject.id)&&row.active).length;
+        return `<tr data-subject-row data-search="${esc(`${subject.name} ${subject.code} ${subject.category} ${subject.level}`.toLowerCase())}"><td><strong>${esc(subject.name)}</strong><div class="muted">${esc(subject.description)}</div></td><td>${esc(subject.code)}</td><td>${esc(subject.category)}<div class="muted">${esc(subject.level)} • ${esc(subject.gradeLevels.join(", "))}</div></td><td>${badge(subject.status)}</td><td>${adoptions} schools</td><td><div class="subject-actions">${subject.status==="Active"?`<button class="btn small" onclick="setNationalSubjectStatus(${subject.id},'Inactive')">Deactivate</button>`:subject.status==="Inactive"?`<button class="btn small" onclick="setNationalSubjectStatus(${subject.id},'Active')">Activate</button>`:""}${subject.status!=="Archived"?`<button class="btn small danger" onclick="setNationalSubjectStatus(${subject.id},'Archived')">Archive</button>`:""}</div><details class="subject-details"><summary>Edit national subject</summary><form class="form-grid section" onsubmit="event.preventDefault();updateNationalSubject(this)"><input type="hidden" name="subjectId" value="${subject.id}">${subjectDefinitionFields(subject)}<div class="field full"><button class="btn primary">Save subject changes</button></div></form></details></td></tr>`;
+      }).join("");
+      const reviewRows=proposals.map(proposal=>{
+        const school=db.schools.find(row=>Number(row.id)===Number(proposal.schoolId));
+        return `<tr data-search="${esc(`${proposal.name} ${proposal.code} ${proposal.category} ${proposal.schoolName}`.toLowerCase())}"><td><strong>${esc(proposal.name)}</strong><div class="muted">${esc(proposal.code||"Code not supplied")} • ${esc(proposal.category)} • ${esc(proposal.level)}</div></td><td>${esc(school?.name||proposal.schoolName)}<div class="muted">${esc(school?.county||"")}</div></td><td>${esc(proposal.effectiveYear)}</td><td>${badge(proposal.status)}</td><td><details class="subject-details"><summary>Review proposal</summary><div class="section"><p><strong>Description:</strong> ${esc(proposal.description)}</p><p><strong>Grades:</strong> ${esc(proposal.gradeLevels.join(", "))} • <strong>Curriculum:</strong> ${esc(proposal.curriculum)} • <strong>Classification:</strong> ${esc(proposal.classification)} / ${esc(proposal.delivery)}</p><p><strong>Reason:</strong> ${esc(proposal.reason)}</p><p><strong>Supporting information:</strong> ${esc(proposal.supportingInfo||"None supplied")}</p>${proposal.reviewComment?`<p><strong>Previous review:</strong> ${esc(proposal.reviewComment)} • ${esc(proposal.reviewedBy||"")} • ${esc(proposal.reviewedAt||"")}</p>`:""}<form onsubmit="event.preventDefault();reviewSubjectProposal(this)"><input type="hidden" name="proposalId" value="${proposal.id}"><div class="form-grid"><label class="field">Decision<select name="decision"><option>Under Review</option><option>Changes Requested</option><option>Approved</option><option>Rejected</option></select></label><label class="field">Approval scope<select name="scope"><option>School only</option><option>National catalogue</option></select></label><label class="field full">Review explanation<textarea name="reviewComment" required placeholder="Required for every decision"></textarea></label><div class="field full"><button class="btn primary">Record review decision</button></div></div></form></div></details></td></tr>`;
+      }).join("");
+      const changeRows=db.subjectChangeRequests.filter(request=>request.status==="Submitted").map(request=>`<tr><td><strong>${esc(request.currentName)}</strong><div class="muted">${esc(request.schoolName)}</div></td><td>${esc(request.proposedName)} (${esc(request.proposedCode||"code unchanged")})</td><td>${esc(request.reason)}</td><td><form onsubmit="event.preventDefault();reviewSubjectChange(this)"><input type="hidden" name="requestId" value="${request.id}"><div class="form-grid"><label class="field">Decision<select name="decision"><option>Approved</option><option>Changes Requested</option><option>Rejected</option></select></label><label class="field">Review explanation<textarea name="reviewComment" required></textarea></label><button class="btn primary small">Record decision</button></div></form></td></tr>`).join("");
+      const reviewCount=db.subjectProposals.filter(proposal=>["Submitted","Resubmitted","Under Review"].includes(proposal.status)).length;
+      return `<div class="toolbar"><div><h2 class="section-title">National Subject Management</h2><span class="muted">Ministry-controlled catalogue, adoption statistics and school proposals</span></div><span class="badge amber">Local demo governance</span></div><div class="governance-notice section">Decisions persist in this browser only. They are not shared with schools or enforced by a backend.</div><div class="stats">${stat("SUB","National subjects",db.subjects.length,"Including inactive and archived")}${stat("OK","Active subjects",db.subjects.filter(subject=>subject.status==="Active").length,"Available for school adoption")}${stat("P","Pending proposals",reviewCount,"Submitted, resubmitted or under review")}${stat("RJ","Approved / rejected",db.subjectProposals.filter(proposal=>["Approved","Rejected"].includes(proposal.status)).length,"Recorded demo decisions")}</div><div class="tabs"><button class="${subjectView==="catalogue"?"active":""}" onclick="subjectView='catalogue';render()">National catalogue</button><button class="${subjectView==="reviews"?"active":""}" onclick="subjectView='reviews';render()">Proposal review</button></div>${subjectView==="catalogue"?`<details class="card panel section" open><summary class="section-title">Add a national subject</summary><form class="form-grid" onsubmit="event.preventDefault();addNationalSubject(this)">${subjectDefinitionFields({})}<div class="field full"><button class="btn primary">Create national subject</button></div></form></details><form class="filters card panel section" onsubmit="event.preventDefault();render()"><input class="search" placeholder="Filter by subject or code" oninput="filterSubjectRows(this.value)"><select onchange="subjectFilters.category=this.value;render()"><option>All</option>${db.subjectCategories.map(category=>`<option ${subjectFilters.category===category?"selected":""}>${esc(category)}</option>`).join("")}</select><select onchange="subjectFilters.level=this.value;render()"><option>All</option>${["Primary","Junior Secondary","Senior Secondary","Technical and Vocational","All levels"].map(level=>`<option ${subjectFilters.level===level?"selected":""}>${level}</option>`).join("")}</select><select onchange="subjectFilters.status=this.value;render()"><option>All</option>${["Active","Inactive","Archived"].map(status=>`<option ${subjectFilters.status===status?"selected":""}>${status}</option>`).join("")}</select><button class="btn">Refresh</button></form><div class="card table-wrap"><table><thead><tr><th>Subject</th><th>Code</th><th>Category and grade levels</th><th>Status</th><th>Adoption</th><th>Actions</th></tr></thead><tbody>${catalogRows||'<tr><td colspan="6">No catalogue subjects match these filters.</td></tr>'}</tbody></table></div><form class="card panel section" style="margin-top:12px" onsubmit="event.preventDefault();saveSubjectCategories(this)"><h3 class="section-title">National subject categories</h3><div class="form-grid"><label class="field full">Categories, comma-separated<textarea name="categories">${esc(db.subjectCategories.join(", "))}</textarea></label><div class="field full"><button class="btn">Save categories</button></div></div></form>`:`<div class="filters"><select onchange="subjectFilters.school=this.value;render()"><option value="All">All schools</option>${db.schools.map(school=>`<option value="${school.id}" ${String(subjectFilters.school)===String(school.id)?"selected":""}>${esc(school.name)}</option>`).join("")}</select><select onchange="subjectFilters.county=this.value;render()"><option>All</option>${COUNTIES.map(county=>`<option ${subjectFilters.county===county?"selected":""}>${county}</option>`).join("")}</select><select onchange="subjectFilters.status=this.value;render()"><option>All statuses</option>${["Submitted","Resubmitted","Under Review","Changes Requested","Approved","Rejected","Withdrawn"].map(status=>`<option ${subjectFilters.status===status?"selected":""}>${status}</option>`).join("")}</select></div><div class="card table-wrap section"><table><thead><tr><th>Proposal</th><th>School / County</th><th>Academic year</th><th>Status</th><th>Review</th></tr></thead><tbody>${reviewRows||'<tr><td colspan="5">No proposals match these filters.</td></tr>'}</tbody></table></div><div class="card table-wrap"><h3 class="section-title" style="padding:14px 14px 0">Existing national subject change requests</h3><table><thead><tr><th>Subject</th><th>Requested change</th><th>Reason</th><th>Decision</th></tr></thead><tbody>${changeRows||'<tr><td colspan="4">No national subject change requests are awaiting review.</td></tr>'}</tbody></table></div>`}`;
+    }
+    function filterSubjectRows(query){
+      const normalized=String(query||"").toLowerCase();
+      document.querySelectorAll("[data-subject-row]").forEach(row=>{row.hidden=!row.dataset.search.includes(normalized);});
+    }
+    function initProposalReviewFilters(){
+      const container=document.querySelector(".filters");
+      if(!container||container.dataset.proposalFiltersReady)return;
+      container.dataset.proposalFiltersReady="true";
+      const years=Array.from(new Set(db.subjectProposals.map(proposal=>proposal.effectiveYear).filter(Boolean)));
+      container.insertAdjacentHTML("beforeend",`${settingSelect("Category","category",proposalFilters.category,["All",...db.subjectCategories])}${settingSelect("Educational level","level",proposalFilters.level,["All","Primary","Junior Secondary","Senior Secondary","Technical and Vocational","All levels"])}${settingSelect("Academic year","year",proposalFilters.year,["All",...years])}<label class="field">Submission date<input type="date" value="${esc(proposalFilters.date)}" onchange="proposalFilters.date=this.value;render()"></label>`);
+      container.querySelectorAll("select[name]").forEach(select=>select.addEventListener("change",()=>{proposalFilters[select.name]=select.value;render();}));
+    }
+    function updateNationalSubject(form){
+      if(!authorize("edit national subject",["ministry_super_admin","ministry_admin"]))return;
+      const id=Number(form.elements.namedItem("subjectId").value),subject=subjectById(id),values=subjectFormValues(form);
+      if(!subject||subject.status==="Archived"){notify("Archived subjects are immutable in this demo.");return;}
+      if(!values.name||!values.description||!values.gradeLevels.length){notify("Complete the subject name, description, and grade levels.");return;}
+      const duplicate=subjectDuplicate(values,id);if(duplicate){notify(`Another subject already uses that name or code: ${duplicate.name}.`);return;}
+      const previous={...subject};Object.assign(subject,values,{code:subjectCodeFor(values),updatedAt:new Date().toISOString(),updatedBy:user.name});
+      logSubjectAction("NATIONAL SUBJECT UPDATED",`${previous.name} → ${subject.name}`);
+      db.subjectAudit[0].previousValue=JSON.stringify(previous);db.subjectAudit[0].newValue=JSON.stringify(subject);
+      save();render();notify("National subject updated; historical score labels remain unchanged.");
+    }
+    function saveSubjectCategories(form){
+      if(!isSuper()){notify("Only the Ministry Super Administrator can change national categories.");return;}
+      const categories=Array.from(new Set(form.elements.namedItem("categories").value.split(",").map(value=>value.trim()).filter(Boolean)));
+      if(!categories.length){notify("Keep at least one subject category.");return;}
+      const used=db.subjects.map(subject=>subject.category).filter(category=>!categories.includes(category));
+      if(used.length){notify(`Cannot remove categories currently used by subjects: ${Array.from(new Set(used)).join(", ")}.`);return;}
+      const previous=[...db.subjectCategories];db.subjectCategories=categories;
+      logSettingsChange("subjectCategories",previous,categories);save();render();notify("National subject categories saved locally.");
+    }
+    function renderSchoolSubjectManagement(){
+      const school=db.schools.find(row=>Number(row.id)===Number(user.schoolId));
+      const offerings=schoolSubjectOfferings(user.schoolId).filter(row=>row.active);
+      const teachers=db.users.filter(account=>account.role==="teacher"&&Number(account.schoolId)===Number(user.schoolId)&&account.active!==false);
+      const nationalRows=db.subjects.filter(subject=>subject.status==="Active").map(subject=>{
+        const offering=offerings.find(row=>!row.subjectSnapshot&&Number(row.subjectId)===Number(subject.id));
+        return `<tr data-subject-row data-search="${esc(`${subject.name} ${subject.code} ${subject.category}`.toLowerCase())}"><td><strong>${esc(subject.name)}</strong><div class="muted">${esc(subject.code)} • ${esc(subject.category)} • ${esc(subject.level)}</div><div class="muted">${esc(subject.description)}</div></td><td>${esc(subject.gradeLevels.join(", "))}</td><td>${offering?`<form onsubmit="event.preventDefault();saveSchoolSubjectOffering(this)"><input type="hidden" name="offeringId" value="${offering.id}"><label class="field">School grades<select name="grades" multiple size="3">${subject.gradeLevels.map(grade=>`<option value="${grade}" ${offering.gradeLevels.includes(grade)?"selected":""}>${grade}</option>`).join("")}</select></label><label class="field">Assigned teachers<select name="teachers" multiple size="2">${teachers.map(teacher=>`<option value="${teacher.id}" ${(offering.assignedTeacherIds||[]).includes(teacher.id)?"selected":""}>${esc(teacher.name)}</option>`).join("")}</select></label><button class="btn small">Save grades and assignments</button></form>`:"Not offered"}</td><td>${offering?`<button class="btn small danger" onclick="toggleSchoolSubject(${subject.id})">Stop offering</button>`:`<button class="btn small primary" onclick="toggleSchoolSubject(${subject.id})">Add subject</button>`}</td></tr>`;
+      }).join("");
+      const localRows=offerings.filter(row=>row.subjectSnapshot).map(row=>`<tr><td><strong>${esc(row.subjectSnapshot.name)}</strong><div class="muted">${esc(row.subjectSnapshot.code)} • Approved school proposal</div></td><td><form onsubmit="event.preventDefault();saveSchoolSubjectOffering(this)"><input type="hidden" name="offeringId" value="${row.id}"><label class="field">School grades<select name="grades" multiple size="3">${row.subjectSnapshot.gradeLevels.map(grade=>`<option value="${grade}" ${row.gradeLevels.includes(grade)?"selected":""}>${grade}</option>`).join("")}</select></label><label class="field">Assigned teachers<select name="teachers" multiple size="2">${teachers.map(teacher=>`<option value="${teacher.id}" ${(row.assignedTeacherIds||[]).includes(teacher.id)?"selected":""}>${esc(teacher.name)}</option>`).join("")}</select></label><button class="btn small">Save</button></form></td><td>${badge("Active")}</td><td><div class="subject-actions">Proposal #${row.proposalId}<button class="btn small danger" onclick="deactivateSchoolOffering(${row.id})">Deactivate</button></div></td></tr>`).join("");
+      const myProposals=db.subjectProposals.filter(proposal=>Number(proposal.schoolId)===Number(user.schoolId)).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
+      const changes=db.subjectChangeRequests.filter(request=>Number(request.schoolId)===Number(user.schoolId));
+      const proposalRows=myProposals.map(proposal=>`<tr><td><strong>${esc(proposal.name)}</strong><div class="muted">${esc(proposal.code||"No code")} • ${esc(proposal.effectiveYear)}</div></td><td>${badge(proposal.status)}</td><td>${esc(proposal.reviewComment||proposal.reason)}</td><td><div class="subject-actions">${["Draft","Changes Requested"].includes(proposal.status)?`<button class="btn small" onclick="beginEditProposal(${proposal.id})">Edit / respond</button>`:""}${proposal.status==="Approved"&&!proposal.schoolActivatedAt?`<button class="btn small primary" onclick="activateApprovedSubject(${proposal.id})">Activate for school</button>`:""}${["Draft","Submitted","Under Review","Changes Requested","Resubmitted"].includes(proposal.status)?`<button class="btn small danger" onclick="withdrawSubjectProposal(${proposal.id})">Withdraw</button>`:""}</div></td></tr>`).join("");
+      const changeRows=changes.map(request=>`<tr><td>${esc(request.currentName)}</td><td>${esc(request.proposedName)} • ${esc(request.reason)}</td><td>${badge(request.status)}</td><td>${esc(request.reviewComment||"Awaiting Ministry review")}</td></tr>`).join("");
+      const editProposal=editingProposalId?myProposals.find(proposal=>proposal.id===editingProposalId):null;
+      const proposalForm=editProposal||!editingProposalId?`<div class="card panel section"><h3 class="section-title">${editProposal?"Respond to proposal feedback":"Propose an additional subject"}</h3><p class="governance-notice">Your proposed subject must be reviewed and approved by the Ministry before it can be activated for official academic records.</p>${editProposal?`<p class="muted">Review feedback: ${esc(editProposal.reviewComment||"No comment supplied")}</p>`:""}<form class="form-grid section" onsubmit="event.preventDefault();saveSchoolSubjectProposal(this)"><input type="hidden" name="proposalId" value="${editProposal?.id||""}"><input type="hidden" name="proposalMode" value="submit">${subjectDefinitionFields(editProposal||{},true)}<div class="field full"><div class="subject-actions"><button type="submit" onclick="this.form.elements.namedItem('proposalMode').value='draft'" class="btn">Save draft</button><button type="submit" onclick="this.form.elements.namedItem('proposalMode').value='submit'" class="btn primary">${editProposal?"Resubmit proposal":"Submit for Ministry review"}</button>${editProposal?`<button type="button" class="btn" onclick="cancelEditProposal()">Cancel edit</button>`:""}</div></div></form></div>`:"";
+      return `<div class="toolbar"><div><h2 class="section-title">School Subject Management</h2><span class="muted">${esc(school?.name||"")} • browse the national catalogue, manage offerings, and submit proposals</span></div><span class="badge amber">Local demo workflow</span></div><div class="governance-notice section">Only active national or Ministry-approved subjects can be used for new records. Proposal actions are saved in this browser only and are not sent to the Ministry.</div><div class="stats">${stat("CAT","Active catalogue",db.subjects.filter(subject=>subject.status==="Active").length,"National subjects")}${stat("O","School offerings",offerings.length,"Active in this school")}${stat("P","My proposals",myProposals.length,"All statuses")}${stat("CH","Change requests",changes.length,"National-subject edits")}</div><div class="tabs"><button class="${schoolSubjectView==="offerings"?"active":""}" onclick="schoolSubjectView='offerings';render()">Catalogue and offerings</button><button class="${schoolSubjectView==="proposals"?"active":""}" onclick="schoolSubjectView='proposals';render()">Propose a subject</button><button class="${schoolSubjectView==="myProposals"?"active":""}" onclick="schoolSubjectView='myProposals';render()">My proposals</button><button class="${schoolSubjectView==="changes"?"active":""}" onclick="schoolSubjectView='changes';render()">Change requests</button></div>${schoolSubjectView==="offerings"?`<input class="search section" placeholder="Search national subjects" oninput="filterSubjectRows(this.value)"><div class="card table-wrap"><table><thead><tr><th>National subject</th><th>National grades</th><th>School offering and teacher assignments</th><th>Action</th></tr></thead><tbody>${nationalRows||'<tr><td colspan="4">No active national subjects match the catalogue.</td></tr>'}</tbody></table></div><div class="card table-wrap section"><h3 class="section-title" style="padding:14px 14px 0">Approved school-specific subjects</h3><table><thead><tr><th>Subject</th><th>Grades</th><th>Status</th><th>Source</th></tr></thead><tbody>${localRows||'<tr><td colspan="4">No school-specific subjects have been activated.</td></tr>'}</tbody></table></div>`:schoolSubjectView==="proposals"?proposalForm:schoolSubjectView==="myProposals"?`<div class="card table-wrap"><table><thead><tr><th>Proposal</th><th>Status</th><th>Feedback / reason</th><th>Actions</th></tr></thead><tbody>${proposalRows||'<tr><td colspan="4">No proposals have been created by this school.</td></tr>'}</tbody></table></div>`:`<div class="card table-wrap"><table><thead><tr><th>National subject</th><th>Proposed change / reason</th><th>Status</th><th>Ministry response</th></tr></thead><tbody>${changeRows||'<tr><td colspan="4">No change requests have been submitted.</td></tr>'}</tbody></table></div><div class="card panel section"><h3 class="section-title">Request a change to an existing national subject</h3><p class="muted">A school request never overwrites the national catalogue; the Ministry decides whether an approved change affects the official definition.</p><div class="grid-2">${db.subjects.filter(subject=>subject.status==="Active").map(subject=>`<details class="subject-details"><summary>${esc(subject.name)} (${esc(subject.code)})</summary><form class="form-grid section" onsubmit="event.preventDefault();requestNationalSubjectChange(this)"><input type="hidden" name="subjectId" value="${subject.id}"><label class="field">Proposed name<input name="proposedName" value="${esc(subject.name)}" required></label><label class="field">Proposed code<input name="proposedCode" value="${esc(subject.code)}"></label><label class="field full">Proposed description<textarea name="proposedDescription" required>${esc(subject.description)}</textarea></label><label class="field full">Reason<textarea name="reason" required></textarea></label><button class="btn primary">Submit change request</button></form></details>`).join("")}</div></div>`}`;
     }
 
     function renderStudents(){
@@ -734,7 +1119,7 @@
     function renderRecords(){
       let list=db.records.filter(r=>{const s=studentById(r.studentId);return s&&(isMinistry()||s.schoolId===user.schoolId);});
       return `<div class="toolbar"><div><h2 class="section-title">Academic records</h2><span class="muted">Submit, review, verify, reject, or revoke records</span></div></div>
-      ${user.role==="school_admin"?`<div class="card panel section"><h3 class="section-title">Create academic record</h3><form onsubmit="event.preventDefault();addRecord(this)"><div class="form-grid"><div class="field">Student<select name="studentId">${db.students.filter(s=>s.schoolId===user.schoolId).map(s=>`<option value="${s.id}">${esc(s.code)} — ${esc(s.name)}</option>`).join("")}</select></div><div class="field">Academic year<input name="year" value="2025/2026" required></div><div class="field">Semester<select name="semester"><option>Semester 1</option><option>Semester 2</option></select></div><div class="field">Grade<input name="grade" value="Grade 10" required></div></div><div style="margin-top:12px"><div class="toolbar"><strong>Subject scores</strong><button type="button" class="btn small" onclick="recordRows.push({subject:'Mathematics',score:75});render()">Add subject</button></div>${recordRows.map((r,i)=>`<div class="score-row"><select onchange="updateDraft(${i},'subject',this.value);">${db.subjects.map(s=>`<option ${r.subject===s.name?"selected":""}>${esc(s.name)}</option>`).join("")}</select><input type="number" min="0" max="100" value="${esc(r.score)}" oninput="updateDraft(${i},'score',this.value)"><button type="button" class="btn danger small" onclick="removeDraftRow(${i})">X</button></div>`).join("")}<div class="muted">Calculated average: <strong>${calcDraft().toFixed(1)}%</strong></div></div><button class="btn primary" style="margin-top:12px">Submit for verification</button></form></div>`:""}
+      ${user.role==="school_admin"?`<div class="card panel section"><h3 class="section-title">Create academic record</h3><form onsubmit="event.preventDefault();addRecord(this)"><div class="form-grid"><div class="field">Student<select name="studentId">${db.students.filter(s=>s.schoolId===user.schoolId).map(s=>`<option value="${s.id}">${esc(s.code)} — ${esc(s.name)}</option>`).join("")}</select></div><div class="field">Academic year<input name="year" value="${esc(db.settings.academic.academicYear)}" required></div><div class="field">Semester<select name="semester">${["Semester 1","Semester 2"].map(semester=>`<option ${semester===db.settings.academic.semester?"selected":""}>${semester}</option>`).join("")}</select></div><div class="field">Grade<select name="grade">${GRADE_LEVELS.map(grade=>`<option ${grade==="Grade 10"?"selected":""}>${grade}</option>`).join("")}</select></div></div><div style="margin-top:12px"><div class="toolbar"><strong>Active school subject scores</strong><button type="button" class="btn small" onclick="addDraftRow()">Add subject</button></div>${recordRows.map((r,i)=>`<div class="score-row"><select onchange="updateDraft(${i},'subject',this.value);">${availableSchoolSubjects(user.schoolId).map(row=>row.subject).map(subject=>`<option ${r.subject===subject.name?"selected":""}>${esc(subject.name)}</option>`).join("")}</select><input type="number" min="0" max="100" value="${esc(r.score)}" oninput="updateDraft(${i},'score',this.value)"><button type="button" class="btn danger small" onclick="removeDraftRow(${i})">X</button></div>`).join("")||'<p class="muted">Activate subjects in Subject Management before creating records.</p>'}<div class="muted">Calculated average: <strong>${calcDraft().toFixed(1)}%</strong></div></div><button class="btn primary" style="margin-top:12px">Submit for verification</button></form></div>`:""}
       <div class="card table-wrap"><table><thead><tr><th>Student</th><th>Year / Grade</th><th>Subjects and average</th><th>Status</th><th>Administrative action</th></tr></thead><tbody>${list.map(r=>{const s=studentById(r.studentId);const chips=r.scores.map(x=>`<span class="badge gray" style="margin:2px">${esc(x.subject)} ${esc(x.score)}%</span>`).join("");return `<tr><td><strong>${esc(s?.name||"Student")}</strong><div class="muted">${esc(s?.code||"")}</div><div class="muted">${esc(r.schoolName)}</div></td><td>${esc(r.year)}<div class="muted">${esc(r.semester)} • ${esc(r.grade)}</div></td><td>${chips}<div><strong>${esc(Number(r.score).toFixed(1))}% average</strong></div></td><td>${badge(r.status)}${r.verificationId?`<div class="muted">LEARNIS verification reference: ${esc(displayVerificationId(r.verificationId))}</div>`:""}${r.revokeReason?`<div class="muted">${esc(displayLegacyReferences(r.revokeReason))}</div>`:""}</td><td>${r.status==="Verified"?`<button class="btn small" onclick="tab='verification';render();setTimeout(()=>showQR('${esc(r.verificationId)}'),30)">Generate QR Code</button><br>`:""}${user.role==="teacher"?"No administrative action":r.status==="Pending Verification"?`<button class="btn small success" onclick="verifyRecord(${r.id},'Approved')">Approve</button> <button class="btn small danger" onclick="verifyRecord(${r.id},'Rejected',prompt('Reason for rejection')||'Record rejected')">Reject</button>`:r.status==="Verified"?`<button class="btn small danger" onclick="verifyRecord(${r.id},'Revoked',prompt('Reason for revocation')||'Record revoked')">Revoke</button>`:"No action available"}</td></tr>`;}).join("")}</tbody></table></div>`;
     }
 
@@ -771,7 +1156,7 @@
       }else box.innerHTML=`<div class="muted">QR library unavailable. Verification URL:<br>${esc(url)}</div>`;
     }
     function verificationUrl(id){
-      const base=PUBLIC_BASE||location.href.split("#")[0].replace(/[^/]*$/,"");
+      const base=publicVerificationBase();
       return `${base.replace(/\/$/,"")}/index.html#/verify-record/${encodeURIComponent(displayVerificationId(id))}`;
     }
     function downloadQRCode(){
@@ -1067,16 +1452,157 @@
       const rows=[
         ...(db.schoolAudit||[]).map(a=>({...a,type:"School"})),
         ...(db.personnelAudit||[]).map(a=>({...a,type:"Personnel"})),
-        ...(db.verificationAudit||[]).map(a=>({...a,type:"Verification"}))
+        ...(db.verificationAudit||[]).map(a=>({...a,type:"Verification"})),
+        ...(db.subjectAudit||[]).map(a=>({...a,type:"Subject governance"})),
+        ...(db.settingsAudit||[]).map(a=>({...a,type:"Settings"}))
       ];
-      return `<div class="toolbar"><div><h2 class="section-title">Audit Logs</h2><span class="muted">Governance and administrative actions</span></div></div><div class="card table-wrap"><table><thead><tr><th>Time</th><th>Type</th><th>Action</th><th>Details</th><th>Actor</th></tr></thead><tbody>${rows.sort((a,b)=>String(b.time||"").localeCompare(String(a.time||""))).map(a=>`<tr><td>${esc(a.time||"")}</td><td>${esc(a.type)}</td><td>${esc(a.action||a.status||"")}</td><td>${esc(displayLegacyReferences(a.code||a.email||displayVerificationId(a.verificationId)||a.reason||""))}</td><td>${esc(a.by||a.actor||"System")}</td></tr>`).join("")||'<tr><td colspan="5">No audit entries.</td></tr>'}</tbody></table></div>`;
+      return `<div class="toolbar"><div><h2 class="section-title">Audit Logs</h2><span class="muted">Governance and administrative actions in this browser</span></div></div><div class="governance-notice section">Local demo audit entries can be altered with browser tools and are not an immutable institutional audit record.</div><div class="card table-wrap"><table><thead><tr><th>Time</th><th>Type</th><th>Action</th><th>Details</th><th>Actor</th></tr></thead><tbody>${rows.sort((a,b)=>String(b.time||"").localeCompare(String(a.time||""))).map(a=>`<tr><td>${esc(a.time||"")}</td><td>${esc(a.type)}</td><td>${esc(a.action||a.status||a.section||"")}</td><td>${esc(displayLegacyReferences(a.detail||a.code||a.email||displayVerificationId(a.verificationId)||a.reason||a.newValue||""))}</td><td>${esc(a.by||a.actor||"System")}</td></tr>`).join("")||'<tr><td colspan="5">No audit entries.</td></tr>'}</tbody></table></div>`;
+    }
+    const SETTING_LABELS={overview:"Overview",general:"General",academic:"Academic configuration",subjects:"Subject management",schools:"School configuration",users:"Users and roles",records:"Student records",verification:"Verification",notifications:"Notifications",security:"Security and access",audit:"Settings history"};
+    function allowedSettingsSections(){
+      if(user?.role==="school_admin")return ["overview","general","academic","subjects","records"];
+      if(isSuper())return ["overview","general","academic","subjects","schools","users","records","verification","notifications","security","audit"];
+      if(user?.role==="academic_records_officer")return ["overview","academic","records",...(canReviewSubjects()?["subjects"]:[])];
+      if(user?.role==="school_registration_officer")return ["overview","schools"];
+      return ["overview"];
+    }
+    function canEditDemoSettings(section){
+      const permissions={
+        general:["ministry_super_admin","ministry_admin"],
+        academic:["ministry_super_admin","ministry_admin","academic_records_officer"],
+        schools:["ministry_super_admin","ministry_admin","school_registration_officer"],
+        records:["ministry_super_admin","ministry_admin","school_registration_officer","academic_records_officer","school_admin"],
+        verification:["ministry_super_admin","ministry_admin"],
+        notifications:["ministry_super_admin","ministry_admin"]
+      };
+      return !!user&&!!permissions[section]?.includes(user.role);
+    }
+    function settingField(label,name,value,type="text",attributes=""){
+      const rendered=type==="checkbox"?`<label class="setting-label"><input type="checkbox" name="${name}" ${value?"checked":""} ${attributes}>${esc(label)}</label>`:`<label class="field">${esc(label)}<input type="${type}" name="${name}" value="${esc(value)}" ${attributes}></label>`;
+      return rendered;
+    }
+    function settingSelect(label,name,value,options,attributes=""){
+      return `<label class="field">${esc(label)}<select name="${name}" ${attributes}>${options.map(option=>`<option value="${esc(option)}" ${option===value?"selected":""}>${esc(option)}</option>`).join("")}</select></label>`;
+    }
+    function settingsForm(section,content,disabled=false){
+      return `<form class="card panel settings-section" data-setting-section="${section}" onsubmit="event.preventDefault();saveDemoSettings(this)">${content}${disabled?'<p class="muted">This section is view-only for your role.</p>':`<div class="subject-actions section"><button type="submit" class="btn primary">Save Changes</button><button type="reset" class="btn">Cancel</button></div>`}</form>`;
+    }
+    function renderSettingsSection(section){
+      const settings=db.settings[section]||{};
+      if(section==="overview")return `<div class="grid-2"><div class="card panel"><h3 class="section-title">Platform configuration</h3><p class="muted">Manage academic rules, school references, subject governance, verification preferences, and local demo policies.</p><div class="governance-notice">Demo storage: changes are saved in this browser only. They are not shared with other users and are not protected by backend authorization.</div></div><div class="card panel"><h3 class="section-title">Subject governance snapshot</h3><p>${db.subjects.filter(subject=>subject.status==="Active").length} active national subjects • ${db.subjectProposals.filter(proposal=>["Submitted","Resubmitted","Under Review"].includes(proposal.status)).length} proposals awaiting review</p><p class="muted">${db.subjectProposals.length} proposals and ${db.subjectChangeRequests.length} change requests in this browser.</p><button class="btn primary" onclick="tab='subjects';render()">Open Subject Management</button></div></div><div class="card panel section"><h3 class="section-title">Existing role tools</h3><p class="muted">Ministry personnel, school staff, audit, and student records continue to use their existing modules. This Settings centre does not duplicate those workflows.</p></div>`;
+      if(section==="general"){
+        if(user.role==="school_admin"){
+          const school=db.schools.find(row=>Number(row.id)===Number(user.schoolId));
+          if(!school)return '<div class="card panel">Your assigned school could not be found.</div>';
+          return `<form class="card panel settings-section" onsubmit="event.preventDefault();saveSchoolAccountSettings(this)"><h3 class="section-title">School profile preferences</h3><div class="muted section">National LEARNIS branding and official registration identifiers are Ministry-controlled and cannot be changed here.</div><div class="form-grid"><div class="field">School name<input value="${esc(school.name)}" disabled></div><div class="field">Official registration ID<input value="${esc(school.registrationId)}" disabled></div><div class="field">Contact information<input name="contact" value="${esc(school.contact||"")}"></div><div class="field">Website URL<input name="website" type="url" value="${esc(school.website||"")}"></div><label class="field full">School administrative information<textarea name="administrativeInfo">${esc(school.administrativeInfo||"")}</textarea></label></div><div class="subject-actions section"><button class="btn primary">Save Changes</button><button type="reset" class="btn">Cancel</button></div></form>`;
+        }
+        return settingsForm("general",`<h3 class="section-title">National platform identity and preferences</h3><div class="muted section">National branding is editable only by the Ministry Super Administrator. The official logo asset is deployed with the application and cannot be replaced from this browser demo.</div><div class="form-grid">${settingField("Platform name","platformName",settings.platformName,"text",isSuper()?"required":"disabled")}${settingField("Full platform name","fullName",settings.fullName,"text",isSuper()?"required":"disabled")}${settingField("Platform tagline","tagline",settings.tagline,"text",isSuper()?"":"disabled")}${settingField("Official contact email","officialContactEmail",settings.officialContactEmail,"email",isSuper()?"":"disabled")}${settingField("Official contact phone","officialContactPhone",settings.officialContactPhone,"tel",isSuper()?"":"disabled")}${settingField("Website URL","websiteUrl",settings.websiteUrl,"url",isSuper()?"":"disabled")}${settingField("Country","country",settings.country,"text","disabled")}${settingField("Default timezone","timezone",settings.timezone,"text")}${settingSelect("Date format","dateFormat",settings.dateFormat,["YYYY-MM-DD","DD/MM/YYYY","MM/DD/YYYY"])}${settingSelect("Default language","language",settings.language,["English"])}${settingSelect("Currency","currency",settings.currency,["LRD","USD"])}${settingField("Maintenance mode","maintenanceMode",settings.maintenanceMode,"checkbox")}</div>`,!canEditDemoSettings("general"));
+      }
+      if(section==="academic"){
+        const criteria=db.promotionRequirements;
+        const content=`<h3 class="section-title">Academic year, grading and promotion rules</h3><div class="muted section">These settings update this browser's demo data and the existing promotion-readiness indicators.</div><div class="form-grid">${settingField("Current academic year","academicYear",settings.academicYear,"text","required")}${settingSelect("Current semester","semester",settings.semester,["Semester 1","Semester 2"])}${settingSelect("Grading scale","gradingScale",settings.gradingScale,["0–100","0–20","Letter grades"])}${settingField("Pass mark (%)","passMark",settings.passMark,"number",'min="0" max="100" step="1" required')}${settingField("Promotion minimum average (%)","minimumAverage",criteria.minimumAverage,"number",'min="0" max="100" step="1" required')}${settingField("Minimum scored subjects","minimumSubjects",criteria.minimumSubjects,"number",'min="1" max="20" step="1" required')}${settingField("Minimum subject score (%)","minimumSubjectScore",criteria.minimumSubjectScore,"number",'min="0" max="100" step="1" required')}</div>`;
+        return settingsForm(section,content,!canEditDemoSettings(section));
+      }
+      if(section==="subjects")return `<div class="card panel"><h3 class="section-title">Subject governance</h3><p class="muted">The national catalogue, school offerings and proposal reviews are managed in the Subject Management workspace.</p><button class="btn primary" onclick="tab='subjects';render()">Open Subject Management</button></div>`;
+      if(section==="schools"){
+        const content=`<h3 class="section-title">National school classifications</h3><div class="muted section">Comma-separated demo values. Existing school records and IDs are not rewritten when these lists change.</div><div class="form-grid"><label class="field">School types<textarea name="schoolTypes">${esc(settings.schoolTypes.join(", "))}</textarea></label><label class="field">School classifications<textarea name="classifications">${esc(settings.classifications.join(", "))}</textarea></label><label class="field full">Educational levels<textarea name="educationalLevels">${esc(settings.educationalLevels.join(", "))}</textarea></label><div class="field full"><span class="muted">County and district references use the existing configured Liberia reference list.</span></div></div>`;
+        return settingsForm(section,content,!canEditDemoSettings(section));
+      }
+      if(section==="users")return renderSettingsUserSection();
+      if(section==="records"){
+        const content=`<h3 class="section-title">Student record requirements</h3><div class="muted section">Student ID format changes apply to future demo registrations only; existing identifiers are not silently changed.</div><div class="form-grid">${settingField("Student ID prefix for future registrations","studentIdPrefix",settings.studentIdPrefix,"text",'pattern="[A-Z]{2,6}" minlength="2" maxlength="6" required')}${settingField("Require date of birth","requireDateOfBirth",settings.requireDateOfBirth,"checkbox")}${settingField("Require county","requireCounty",settings.requireCounty,"checkbox")}${settingField("Check duplicate student IDs","checkDuplicateIds",settings.checkDuplicateIds,"checkbox")}</div><p class="muted">Record completion and duplicate checks are demo preferences; they do not replace server-side validation.</p>`;
+        return settingsForm(section,content,!canEditDemoSettings(section));
+      }
+      if(section==="verification"){
+        const content=`<h3 class="section-title">Verification and public reference settings</h3><div class="governance-notice section">New references use LEARNIS. Existing LSARS IDs remain accepted for compatibility. Public verification displays limited student identity only.</div><div class="form-grid">${settingField("New reference prefix (locked)","referencePrefix","LEARNIS","text","disabled")}${settingField("Legacy verification prefix (read-only)","legacyPrefix","LSARS","text","disabled")}${settingField("Public verification base URL","publicBase",settings.publicBase||PUBLIC_BASE,"url")}${settingField("Show limited identity on public verification","showLimitedIdentity",settings.showLimitedIdentity,"checkbox")}</div>`;
+        return settingsForm(section,content,!canEditDemoSettings(section));
+      }
+      if(section==="notifications"){
+        const content=`<h3 class="section-title">Notification preferences</h3><div class="governance-notice section">Email delivery is not configured in this static demo. Saving these preferences does not send messages.</div><div class="form-grid"><div class="field full">Email delivery status<input value="${esc(settings.emailDelivery)}" disabled></div>${settingField("School invitation notifications","schoolInvitations",settings.schoolInvitations,"checkbox")}${settingField("Approval decision notifications","approvalUpdates",settings.approvalUpdates,"checkbox")}${settingField("Transfer update notifications","transferUpdates",settings.transferUpdates,"checkbox")}</div>`;
+        return settingsForm(section,content,!canEditDemoSettings(section));
+      }
+      if(section==="security")return `<div class="card panel"><h3 class="section-title">Security and access</h3><div class="governance-notice section">This is a static browser demo. Password policy, sessions, lockout and role checks are not securely enforced by a server. Do not use real accounts or sensitive data.</div><div class="grid-2"><div><strong>Configured demo policy</strong><p class="muted">Minimum password length: ${settings.minimumPasswordLength} • Session duration: ${settings.sessionDurationMinutes} minutes • Lockout threshold: ${settings.accountLockoutAttempts} attempts</p></div><div><strong>Production dependency</strong><p class="muted">Backend authentication and server-side authorization are required before these policies can be considered enforced.</p></div></div></div>`;
+      if(section==="audit")return renderSettingsAudit();
+      return `<div class="card panel"><h3 class="section-title">${esc(SETTING_LABELS[section]||"Settings")}</h3><p class="muted">No settings are available for this role.</p></div>`;
+    }
+    function renderSettingsUserSection(){
+      if(!isSuper())return '<div class="card panel">Access restricted to the Ministry Super Administrator.</div>';
+      const reviewer=db.rolePermissions.academic_records_officer||[];
+      return `<div class="card panel"><h3 class="section-title">User and role management</h3><p class="muted">Ministry personnel and school accounts remain managed in their existing modules.</p><div class="subject-actions section"><button class="btn" onclick="tab='personnel';render()">Open Ministry Personnel</button></div><form class="section" onsubmit="event.preventDefault();saveSubjectReviewPermission(this)"><h4>Delegated subject review permission</h4><p class="muted">The Academic Records Officer may review subject proposals only when explicitly granted here.</p><label class="setting-label"><input type="checkbox" name="reviewSubjects" ${reviewer.includes("subjects.review")?"checked":""}>Allow Academic Records Officers to review subject proposals</label><button class="btn primary section">Save permission</button></form></div>`;
+    }
+    function renderSettingsAudit(){
+      if(!isSuper())return '<div class="card panel">Access restricted.</div>';
+      return `<div class="card table-wrap"><table><thead><tr><th>Time</th><th>Section</th><th>Changed by</th><th>Previous value</th><th>New value</th></tr></thead><tbody>${db.settingsAudit.map(entry=>`<tr><td>${esc(entry.time)}</td><td>${esc(entry.section)}</td><td>${esc(entry.by)} • ${esc(roleLabel(entry.role))}</td><td><code>${esc(entry.previousValue)}</code></td><td><code>${esc(entry.newValue)}</code></td></tr>`).join("")||'<tr><td colspan="5">No settings changes have been recorded in this browser.</td></tr>'}</tbody></table></div>`;
     }
     function renderSettings(){
-      if(user.role==="school_admin"){
-        const s=db.schools.find(x=>x.id===user.schoolId);return `<div class="card panel"><h2 class="section-title">School Settings</h2><div class="muted">School: ${esc(s?.name||"")}</div><div class="muted">Account: ${esc(user.name)} • ${esc(user.email)}</div><div class="muted">Official registration identifiers are locked for School Administrators.</div></div>`;
+      const sections=allowedSettingsSections();
+      if(!sections.includes(settingsSection))settingsSection=sections[0];
+      const menu=sections.map(section=>`<button type="button" class="${settingsSection===section?"active":""}" data-settings-name="${esc(SETTING_LABELS[section])}" onclick="settingsSection='${section}';render()">${esc(SETTING_LABELS[section])}</button>`).join("");
+      return `<div class="toolbar"><div><h2 class="section-title">Settings</h2><span class="muted">Manage platform configuration, academic standards, access policies and institutional preferences.</span></div><span class="badge amber">Browser-local demo settings</span></div><div class="governance-notice section">Saved changes persist only in this browser's local demo data. They are not shared or enforced through a backend.</div><div class="settings-layout"><aside class="card settings-nav"><input class="search settings-search" aria-label="Search settings" placeholder="Search settings" oninput="filterSettingsMenu(this.value)">${menu}</aside><section class="settings-main">${renderSettingsSection(settingsSection)}</section></div>`;
+    }
+    function filterSettingsMenu(query){
+      const normalized=String(query||"").toLowerCase();
+      document.querySelectorAll("[data-settings-name]").forEach(button=>{button.hidden=!button.dataset.settingsName.toLowerCase().includes(normalized);});
+    }
+    function initSchoolTypeOptions(){
+      const configured=db.settings.school.schoolTypes;
+      document.querySelectorAll('select[name="type"]').forEach(select=>{
+        const selected=select.value,types=Array.from(new Set([...configured,selected].filter(Boolean)));
+        select.innerHTML=types.map(type=>`<option value="${esc(type)}" ${type===selected?"selected":""}>${esc(type)}</option>`).join("");
+      });
+    }
+    function initStudentRecordRequirements(){
+      const form=document.querySelector('form[onsubmit*="addStudent"]');
+      if(!form)return;
+      form.elements.namedItem("dob").required=!!db.settings.studentRecords.requireDateOfBirth;
+      form.elements.namedItem("county").required=!!db.settings.studentRecords.requireCounty;
+    }
+    function saveDemoSettings(form){
+      const section=form.dataset.settingSection;
+      if(!canEditDemoSettings(section)){notify("Authorization denied: this settings section is not editable by your role.");return;}
+      const previous=structuredClone(db.settings[section]||{}),next={...previous};
+      Array.from(form.elements).forEach(field=>{
+        if(!field.name||field.disabled||field.type==="submit"||field.type==="reset")return;
+        if(field.type==="checkbox")next[field.name]=field.checked;
+        else if(field.type==="number")next[field.name]=Number(field.value);
+        else next[field.name]=field.value.trim();
+      });
+      if(section==="academic"){
+        if(!next.academicYear||!Number.isFinite(next.passMark)||next.passMark<0||next.passMark>100||!Number.isFinite(next.minimumAverage)||next.minimumAverage<0||next.minimumAverage>100||!Number.isInteger(next.minimumSubjects)||next.minimumSubjects<1||next.minimumSubjects>20||!Number.isFinite(next.minimumSubjectScore)||next.minimumSubjectScore<0||next.minimumSubjectScore>100){notify("Enter a valid academic year and percentage/subject thresholds.");return;}
+        db.promotionRequirements={minimumAverage:next.minimumAverage,minimumSubjects:next.minimumSubjects,minimumSubjectScore:next.minimumSubjectScore};
       }
-      if(!isMinistry())return '<div class="card panel">Settings unavailable for this role.</div>';
-      return `<div class="card panel"><h2 class="section-title">Ministry Settings</h2><div class="muted">Public verification base: ${esc(PUBLIC_BASE||"Current application origin")}</div><div class="muted">Email delivery: <strong>Not configured</strong></div><div class="muted">School registration: ${canRegisterSchool()?"Authorized Ministry roles":"Restricted"}</div><div class="muted">Storage mode: Local browser prototype only</div></div>`;
+      if(section==="schools"){
+        ["schoolTypes","classifications","educationalLevels"].forEach(key=>{next[key]=String(next[key]||"").split(",").map(value=>value.trim()).filter(Boolean);});
+        if(Object.values(next).some(value=>Array.isArray(value)&&!value.length)){notify("Each national school classification list must contain at least one value.");return;}
+      }
+      if(section==="verification"){
+        next.referencePrefix="LEARNIS";next.legacyPrefix="LSARS";
+        if(next.publicBase&&!/^https?:\/\//i.test(next.publicBase)){notify("Enter a valid public URL beginning with http:// or https://.");return;}
+      }
+      if(section==="records"){
+        next.studentIdPrefix=String(next.studentIdPrefix||"").trim().toUpperCase();
+        if(!/^[A-Z]{2,6}$/.test(next.studentIdPrefix)){notify("Student ID prefix must be 2–6 letters and affects future records only.");return;}
+      }
+      db.settings[section]=next;
+      if(section==="general")document.title=`${next.platformName} ${next.fullName}`.trim();
+      logSettingsChange(section,previous,next);
+      save();render();notify(`${SETTING_LABELS[section]} saved in this browser's demo data.`);
+    }
+    function saveSchoolAccountSettings(form){
+      if(!isSchoolSubjectManager()){notify("Authorization denied: school settings are restricted to your School Administrator.");return;}
+      const school=db.schools.find(row=>Number(row.id)===Number(user.schoolId));if(!school)return;
+      const previous={contact:school.contact,website:school.website,administrativeInfo:school.administrativeInfo};
+      school.contact=form.elements.namedItem("contact").value.trim();school.website=form.elements.namedItem("website").value.trim();school.administrativeInfo=form.elements.namedItem("administrativeInfo").value.trim();
+      db.schoolAudit.unshift({action:"SCHOOL PREFERENCES UPDATED",schoolId:school.id,by:user.name,time:new Date().toISOString(),previousValue:JSON.stringify(previous),newValue:JSON.stringify({contact:school.contact,website:school.website,administrativeInfo:school.administrativeInfo})});
+      logSettingsChange("school",previous,{contact:school.contact,website:school.website,administrativeInfo:school.administrativeInfo});
+      save();render();notify("School profile preferences saved locally.");
+    }
+    function saveSubjectReviewPermission(form){
+      if(!isSuper()){notify("Authorization denied: only the Ministry Super Administrator can delegate subject review.");return;}
+      const previous=[...(db.rolePermissions.academic_records_officer||[])];
+      db.rolePermissions.academic_records_officer=form.elements.namedItem("reviewSubjects").checked?["subjects.review"]:[];
+      logSettingsChange("users",previous,db.rolePermissions.academic_records_officer,"Academic Records Officer subject-review permission");
+      save();render();notify("Role permission saved in this browser's demo data.");
     }
     function renderTeachers(){
       if(!["school_admin","teacher"].includes(user.role)){return '<div class="card panel">Access restricted.</div>';}
@@ -1139,12 +1665,14 @@
         if(["ministry_super_admin","academic_records_officer","ministry_admin"].includes(user.role)){nav.push(["records","Academic Records","notebook-tabs"],["verification","Record Verification","badge-check"]);}
         if(["ministry_super_admin","transfer_review_officer","ministry_admin"].includes(user.role))nav.push(["transfers","Student Transfers","arrow-right-left"]);
         if(["ministry_super_admin","education_data_analyst","ministry_admin"].includes(user.role))nav.push(["ai","Education Analytics","chart-no-axes-combined"]);
+        if(canReviewSubjects())nav.push(["subjects",isSuper()?"National Subjects":"Subject Proposal Review","book-open-check"]);
         nav.push(["reports","Reports","file-chart-column"]);
-        if(isSuper())nav.push(["audit","Audit Logs","clipboard-list"],["settings","Settings","settings"]);
+        if(isSuper())nav.push(["audit","Audit Logs","clipboard-list"]);
+        nav.push(["settings","Settings","settings"]);
       }else if(user.role==="school_admin"){
-        nav=[["dashboard","Overview","layout-dashboard"],["schools","My School","building-2"],["students","Students","graduation-cap"],["teachers","Teachers","contact-round"],["records","Academic Records","notebook-tabs"],["transfers","Student Transfers","arrow-right-left"],["reports","Reports","file-chart-column"],["settings","School Settings","settings"]];
+        nav=[["dashboard","Overview","layout-dashboard"],["schools","My School","building-2"],["students","Students","graduation-cap"],["teachers","Teachers","contact-round"],["subjects","Subject Management","book-open-check"],["records","Academic Records","notebook-tabs"],["transfers","Student Transfers","arrow-right-left"],["reports","Reports","file-chart-column"],["settings","School Settings","settings"]];
       }else{
-        nav=[["dashboard","Overview","layout-dashboard"],["students","My Students","graduation-cap"],["records","Academic Records","notebook-tabs"],["ai","Academic Performance","chart-no-axes-combined"],["reports","Reports","file-chart-column"]];
+        nav=[["dashboard","Overview","layout-dashboard"],["students","My Students","graduation-cap"],["subjects","My Subjects","book-open-check"],["records","Academic Records","notebook-tabs"],["ai","Academic Performance","chart-no-axes-combined"],["reports","Reports","file-chart-column"]];
       }
       let view;
       if(tab==="dashboard")view=renderDashboard();
@@ -1165,6 +1693,13 @@
       else view=renderDashboard();
       destroyCharts();
       root.innerHTML=`<div class="demo-bar">PROTOTYPE ONLY — Fictional data. Not an official Ministry of Education system.</div><div class="app-shell"><aside class="sidebar" id="sidebar"><div class="brand"><div class="brand-logo-shell"><img class="sidebar-logo" src="assets/learnis-logo-acronym.png" alt="LEARNIS"></div></div><nav class="nav" aria-label="Main navigation">${nav.map(([id,label,icon])=>`<button type="button" class="${tab===id||(tab==="profiles"&&id==="students")||(tab==="school_profile"&&id==="schools")?"active":""}" aria-current="${tab===id?"page":"false"}" onclick="tab='${id}';document.getElementById('sidebar').classList.remove('open');render()"><i data-lucide="${icon}" aria-hidden="true"></i><span>${esc(label)}</span></button>`).join("")}</nav><div class="sidebar-user"><strong>${esc(user.name)}</strong><div>${user.role.replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase())}</div></div></aside><main class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:8px"><button class="mobile-menu btn small" aria-label="Open navigation menu" aria-controls="sidebar" aria-expanded="false" onclick="const side=document.getElementById('sidebar');side.classList.toggle('open');this.setAttribute('aria-expanded',side.classList.contains('open'))"><i data-lucide="menu" aria-hidden="true"></i><span style="margin-left:5px">Menu</span></button><h1>${tab==="profiles"?"Student Profile":tab==="school_profile"?"School Profile":nav.find(n=>n[0]===(tab==="profiles"?"students":tab))?.[1]||"LEARNIS"}</h1></div><div class="top-actions"><button class="btn small" onclick="tab='verification';render()">Verify ID</button><button class="btn small danger" onclick="user=null;location.hash='';render()">Sign Out</button></div></header><div class="content">${view}</div></main></div>${toast?`<div class="toast">${esc(toast)}</div>`:""}`;
+      if(db.settings.general.maintenanceMode){
+        const notice=document.createElement("div");notice.className="governance-notice";notice.textContent="Demo maintenance notice: platform settings indicate scheduled maintenance; the prototype remains available.";
+        root.querySelector(".demo-bar")?.after(notice);
+      }
+      if(tab==="subjects"&&subjectView==="reviews")setTimeout(initProposalReviewFilters,0);
+      if(tab==="schools")setTimeout(initSchoolTypeOptions,0);
+      if(tab==="students")setTimeout(initStudentRecordRequirements,0);
       if(tab==="dashboard")setTimeout(initDashboardCharts,30);
       if(tab==="ai")setTimeout(initAICharts,30);
       setTimeout(()=>{if(globalThis.lucide?.createIcons)globalThis.lucide.createIcons({attrs:{"aria-hidden":"true"}});},20);
